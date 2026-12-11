@@ -50,6 +50,7 @@
   .cam-btns button{border:0;cursor:pointer;border-radius:50%;background:#fff;color:#111}
   #camShot{width:76px;height:76px;font-size:32px;border:5px solid rgba(255,255,255,.45)}
   #camClose{width:52px;height:52px;font-size:20px;background:rgba(255,255,255,.25);color:#fff}
+  #camTorch{width:52px;height:52px;font-size:20px;background:rgba(255,255,255,.25)}
   .tabs{display:flex;gap:8px;margin-bottom:16px}
   .tabs button{flex:1;border:1px solid var(--line);background:var(--paper-soft);border-radius:999px;
         padding:12px 8px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;color:var(--muted)}
@@ -99,6 +100,7 @@
       <div class="cam-guide" id="camGuide">🖐️</div>
       <p class="cam-hint" id="camHint">Fit your palm in the frame</p>
       <div class="cam-btns">
+        <button type="button" id="camTorch" title="Flashlight">🔦</button>
         <button type="button" id="camShot">📷</button>
         <button type="button" id="camClose">✕</button>
       </div>
@@ -115,7 +117,7 @@
           <button type="button" data-v="female">Female</button>
         </div>
       </div>
-      <p class="note" id="thumbNote">Right thumb for men, left for women. Show the thumb pad close to the camera, or photograph an ink print on white paper.</p>
+      <p class="note" id="thumbNote">Right thumb for men, left for women. Best print: press thumb on an ink pad (or rub pencil lead on paper, press thumb in it, then stamp on white paper) and photograph the print. Or show the thumb pad close to the camera in bright light — use the 🔦 flashlight button. Wash and dry hands first; fill the frame with the thumb.</p>
     </div>
 
     <div class="row">
@@ -221,12 +223,29 @@
     }).catch(function(){ camFile.click(); });
   });
   document.getElementById('camClose').addEventListener('click', closeCam);
+  var torchOn=false;
+  document.getElementById('camTorch').addEventListener('click', function(){
+    if(!stream) return;
+    var track=stream.getVideoTracks()[0];
+    torchOn=!torchOn;
+    track.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){ torchOn=false; });
+  });
   document.getElementById('camShot').addEventListener('click', function(){
+    var vw=camVideo.videoWidth, vh=camVideo.videoHeight;
     var c=document.createElement('canvas');
-    c.width=camVideo.videoWidth; c.height=camVideo.videoHeight;
-    c.getContext('2d').drawImage(camVideo,0,0);
+    if(mode==='nadi'){
+      // Thumbprint: center-crop square + grayscale/contrast so ridges pop.
+      var side=Math.min(vw,vh);
+      c.width=side; c.height=side;
+      var ctx=c.getContext('2d');
+      ctx.filter='grayscale(1) contrast(1.5) brightness(1.05)';
+      ctx.drawImage(camVideo,(vw-side)/2,(vh-side)/2,side,side,0,0,side,side);
+    } else {
+      c.width=vw; c.height=vh;
+      c.getContext('2d').drawImage(camVideo,0,0);
+    }
     closeCam();
-    c.toBlob(function(b){ setPhoto(new File([b],'palm.jpg',{type:'image/jpeg'})); },'image/jpeg',0.9);
+    c.toBlob(function(b){ setPhoto(new File([b],'photo.jpg',{type:'image/jpeg'})); },'image/jpeg',0.92);
   });
 
   function render(text){
