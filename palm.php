@@ -26,7 +26,14 @@ header('Content-Type: application/json; charset=utf-8');
 define('WP_ROOT', '/var/www/vhosts/socialnews.xyz/httpdocs/specpals.com/clickandbuilds/SocialNewsXYZ');
 define('CHAT_URL', 'https://openrouter.ai/api/v1/chat/completions');
 define('CHAT_MODEL', 'openrouter/free');
-define('FALLBACK_MODEL', 'nvidia/nemotron-3.5-super-vl:free');
+// Free vision models tried in order after the router. The free pool is
+// bursty (frequent 429s), so one model failing must not fail the reading.
+define('MODEL_CHAIN', array(
+    'openrouter/free',
+    'nvidia/nemotron-3.5-super-vl:free',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    'meta/muse-ember-1.1:free',
+));
 define('RATE_LIMIT_MAX', 20);      // readings per IP per hour
 define('RATE_LIMIT_WINDOW', 3600); // seconds
 define('MAX_BYTES', 8 * 1024 * 1024);
@@ -240,13 +247,37 @@ function ask_model($model, $key, $prompt, $data_url)
     return array($text, null, $code);
 }
 
-list($reading, $err, $code) = ask_model(CHAT_MODEL, $openrouter_key, $prompt, $data_url);
-if ($reading === null && $code === 429) {
-    sleep(15);
-    list($reading, $err, $code) = ask_model(CHAT_MODEL, $openrouter_key, $prompt, $data_url);
+function log_error($model, $code, $err)
+{
+    $dir = __DIR__ . '/data';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    @file_put_contents(
+        $dir . '/palm-errors.log',
+        date('c') . ' model=' . $model . ' code=' . $code . ' err=' . $err . "\n",
+        FILE_APPEND
+    );
+}
+
+$reading = null;
+foreach (MODEL_CHAIN as $model) {
+    list($reading, $err, $code) = ask_model($model, $openrouter_key, $prompt, $data_url);
+    if ($reading !== null) {
+        break;
+    }
+    log_error($model, $code, $err);
+    if ($code === 429) {
+        sleep(5); // brief pause before the next free model
+    }
 }
 if ($reading === null) {
-    list($reading, $err, $code) = ask_model(FALLBACK_MODEL, $openrouter_key, $prompt, $data_url);
+    // One last try on the router after a longer pause.
+    sleep(15);
+    list($reading, $err, $code) = ask_model(CHAT_MODEL, $openrouter_key, $prompt, $data_url);
+    if ($reading === null) {
+        log_error(CHAT_MODEL . ' (retry)', $code, $err);
+    }
 }
 if ($reading === null) {
     fail(502, 'The free reading service is busy right now — please try again in a minute.');
