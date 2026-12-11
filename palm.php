@@ -272,6 +272,29 @@ function http_post_json($url, $payload, $headers, $timeout)
     return array($data, null, $code);
 }
 
+function extract_text($data)
+{
+    if (!isset($data['choices'][0]['message'])) {
+        return '';
+    }
+    $msg = $data['choices'][0]['message'];
+    $c = isset($msg['content']) ? $msg['content'] : '';
+    if (is_array($c)) {
+        $parts = array();
+        foreach ($c as $p) {
+            if (isset($p['text'])) {
+                $parts[] = $p['text'];
+            }
+        }
+        $c = implode('', $parts);
+    }
+    $c = trim((string) $c);
+    if ($c === '' && isset($msg['reasoning'])) {
+        $c = trim((string) $msg['reasoning']);
+    }
+    return $c;
+}
+
 function ask_model($model, $key, $prompt, $data_url, $max_tokens = 3000)
 {
     $content = array(array('type' => 'text', 'text' => $prompt));
@@ -302,7 +325,7 @@ function ask_model($model, $key, $prompt, $data_url, $max_tokens = 3000)
     if ($err !== null) {
         return array(null, $err, $code);
     }
-    $text = isset($data['choices'][0]['message']['content']) ? trim($data['choices'][0]['message']['content']) : '';
+    $text = extract_text($data);
     $finish = isset($data['choices'][0]['finish_reason']) ? $data['choices'][0]['finish_reason'] : '';
     if ($text !== '' && $finish === 'length') {
         // Truncated mid-reading: ask the same model to continue where it
@@ -323,15 +346,15 @@ function ask_model($model, $key, $prompt, $data_url, $max_tokens = 3000)
             array('Content-Type: application/json', 'Authorization: Bearer ' . $key),
             90
         );
-        if ($err2 === null && isset($data2['choices'][0]['message']['content'])) {
-            $more = trim($data2['choices'][0]['message']['content']);
+        if ($err2 === null) {
+            $more = extract_text($data2);
             if ($more !== '') {
                 $text .= "\n\n" . $more;
             }
         }
     }
     if ($text === '') {
-        return array(null, 'Empty answer from model.', $code);
+        return array(null, 'Empty answer from model. Raw: ' . substr(json_encode($data), 0, 500), $code);
     }
     return array($text, null, $code);
 }
