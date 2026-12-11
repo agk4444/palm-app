@@ -25,10 +25,12 @@ header('Content-Type: application/json; charset=utf-8');
 
 define('WP_ROOT', '/var/www/vhosts/socialnews.xyz/httpdocs/specpals.com/clickandbuilds/SocialNewsXYZ');
 define('CHAT_URL', 'https://openrouter.ai/api/v1/chat/completions');
-define('CHAT_MODEL', 'openrouter/free');
-// Free vision models tried in order after the router. The free pool is
-// bursty (frequent 429s), so one model failing must not fail the reading.
+define('CHAT_MODEL', 'qwen/qwen4-35b-a3b');
+// Primary: Qwen4-35B (paid, ~0.013 cents/reading — Gopi's pick Dec 11,
+// free pool was too bursty). Free vision models follow as backup; one
+// model failing must not fail the reading.
 define('MODEL_CHAIN', array(
+    'qwen/qwen4-35b-a3b',
     'openrouter/free',
     'nvidia/nemotron-3.5-super-vl:free',
     'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
@@ -280,7 +282,7 @@ if ($reading === null) {
     }
 }
 if ($reading === null) {
-    fail(502, 'The free reading service is busy right now — please try again in a minute.');
+    fail(502, 'The reading service is busy right now — please try again in a minute.');
 }
 
 echo json_encode(array('reading' => $reading));
