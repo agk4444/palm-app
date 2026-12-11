@@ -102,17 +102,24 @@ if (rate_limited($ip)) {
 
 $hand = (isset($_POST['hand']) && $_POST['hand'] === 'left') ? 'left' : 'right';
 $lang = (isset($_POST['lang']) && $_POST['lang'] === 'en') ? 'en' : 'te';
-$mode = (isset($_POST['mode']) && $_POST['mode'] === 'nadi') ? 'nadi' : 'palm';
-// Nadi fields (sanitized, length-capped; used only inside the prompt).
+$mode = (isset($_POST['mode']) && in_array($_POST['mode'], array('nadi', 'astro'), true)) ? $_POST['mode'] : 'palm';
+// Nadi/astrology fields (sanitized, length-capped; used only in the prompt).
 $nadi_name = isset($_POST['name']) ? mb_substr(trim((string) $_POST['name']), 0, 60) : '';
 $nadi_dob = isset($_POST['dob']) ? mb_substr(trim((string) $_POST['dob']), 0, 20) : '';
 $nadi_gender = (isset($_POST['gender']) && $_POST['gender'] === 'female') ? 'female' : 'male';
+$astro_time = isset($_POST['tob']) ? mb_substr(trim((string) $_POST['tob']), 0, 10) : '';
+$astro_place = isset($_POST['place']) ? mb_substr(trim((string) $_POST['place']), 0, 80) : '';
 if ($mode === 'nadi' && ($nadi_name === '' || $nadi_dob === '')) {
     fail(400, 'Please enter name and date of birth for the Nadi reading.');
 }
+if ($mode === 'astro' && ($nadi_name === '' || $nadi_dob === '')) {
+    fail(400, 'Please enter name and date of birth for the horoscope.');
+}
 
+$data_url = null;
+if ($mode !== 'astro') {
 if (!isset($_FILES['photo']) || $_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
-    fail(400, 'Please choose a palm photo first.');
+    fail(400, 'Please choose a photo first.');
 }
 if ($_FILES['photo']['size'] > MAX_BYTES) {
     fail(400, 'Photo is too large — please keep it under 8 MB.');
@@ -144,6 +151,7 @@ if (function_exists('imagecreatefromstring') && max($info[0], $info[1]) > 1024) 
     }
 }
 $data_url = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+}
 
 // ---- OpenRouter key: env, then config.php, then the WordPress option ----
 $openrouter_key = getenv('OPENROUTER_API_KEY');
@@ -185,7 +193,24 @@ if (!$openrouter_key) {
 
 // ---- prompt ----
 $hand_word = $hand === 'left' ? 'left' : 'right';
-if ($mode === 'nadi') {
+if ($mode === 'astro') {
+    $when = $nadi_dob . ($astro_time !== '' ? ' at ' . $astro_time : '');
+    $where = $astro_place !== '' ? $astro_place : 'India';
+    if ($lang === 'te') {
+        $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}. "
+            . "ఈ వివరాల ఆధారంగా తెలుగులో సరళంగా జాతక ఫలితం చెప్పండి. ఈ విభాగాలతో చెప్పండి: "
+            . "రాశి మరియు నక్షత్రం, వ్యక్తిత్వం, వృత్తి మరియు ధనం, కుటుంబం మరియు వివాహం, ఆరోగ్యం, ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం, పరిహారాలు. "
+            . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. "
+            . "జనన సమయం ఇవ్వకపోతే లగ్నం ఖచ్చితంగా చెప్పలేమని నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి.";
+    } else {
+        $prompt = "You are an expert Vedic astrologer. Birth details of {$nadi_name}: born {$when} at {$where}. "
+            . "Give a horoscope reading in simple English with these sections: "
+            . "Rashi and Nakshatra, Personality, Career and Wealth, Family and Marriage, Health, Current Dasha and the Year Ahead, Remedies. "
+            . "Make each section heading **bold like this**. Keep each section to 3-4 sentences and complete every section. "
+            . "If birth time is not given, honestly note the lagna cannot be fixed exactly. "
+            . "End with one sentence noting this is for entertainment.";
+    }
+} elseif ($mode === 'nadi') {
     $thumb_word = $nadi_gender === 'female' ? 'left' : 'right';
     if ($lang === 'te') {
         $prompt = "మీరు నాడీ జ్యోతిష్యంలో నిపుణుడైన నాడీ పాఠకుడు. ఇది {$nadi_name} అనే వ్యక్తి యొక్క {$thumb_word} బొటనవేలి ముద్ర ఫోటో. "
@@ -245,15 +270,16 @@ function http_post_json($url, $payload, $headers, $timeout)
 
 function ask_model($model, $key, $prompt, $data_url)
 {
+    $content = array(array('type' => 'text', 'text' => $prompt));
+    if ($data_url !== null) {
+        $content[] = array('type' => 'image_url', 'image_url' => array('url' => $data_url));
+    }
     $payload = array(
         'model' => $model,
         'messages' => array(
             array(
                 'role' => 'user',
-                'content' => array(
-                    array('type' => 'text', 'text' => $prompt),
-                    array('type' => 'image_url', 'image_url' => array('url' => $data_url)),
-                ),
+                'content' => $content,
             ),
         ),
         // Telugu tokenizes denser than English and Qwen4 may spend tokens

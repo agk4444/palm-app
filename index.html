@@ -81,6 +81,7 @@
     <div class="tabs" id="tabs">
       <button type="button" data-v="palm" class="on">🖐️ Palm Reading</button>
       <button type="button" data-v="nadi">👍 Nadi Jathakam</button>
+      <button type="button" data-v="astro">🔮 Astrology</button>
     </div>
     <div class="drop" id="drop">
       <div class="big" id="dropIcon">🖐️</div>
@@ -88,7 +89,7 @@
       <small>Good light, palm flat and filling the frame. Photo is not stored.</small></p>
       <img id="preview" alt="Your photo">
     </div>
-    <div class="row">
+    <div class="row" id="pickRow">
       <button type="button" class="pick" id="takeBtn">📷 Take photo</button>
       <button type="button" class="pick" id="chooseBtn">🖼️ Choose photo</button>
     </div>
@@ -118,6 +119,20 @@
         </div>
       </div>
       <p class="note" id="thumbNote">Right thumb for men, left for women. Best print: press thumb on an ink pad (or rub pencil lead on paper, press thumb in it, then stamp on white paper) and photograph the print. Or show the thumb pad close to the camera in bright light — use the 🔦 flashlight button. Wash and dry hands first; fill the frame with the thumb.</p>
+    </div>
+
+    <div class="nadi-fields" id="astroFields">
+      <div class="row">
+        <input class="field" id="astroName" type="text" placeholder="Name" autocomplete="name">
+      </div>
+      <div class="row">
+        <input class="field" id="astroDob" type="date" aria-label="Date of birth">
+        <input class="field" id="astroTob" type="time" aria-label="Time of birth">
+      </div>
+      <div class="row">
+        <input class="field" id="astroPlace" type="text" placeholder="Place of birth (city)">
+      </div>
+      <p class="note">Birth time helps fix the lagna (ascendant). No photo needed for astrology.</p>
     </div>
 
     <div class="row">
@@ -171,9 +186,12 @@
     Array.prototype.forEach.call(tabs.children,function(b){b.classList.remove('on')});
     e.target.classList.add('on');
     mode=e.target.getAttribute('data-v');
-    var nadi = mode==='nadi';
+    var nadi = mode==='nadi', astro = mode==='astro';
     document.getElementById('nadiFields').style.display = nadi ? 'block' : 'none';
-    document.getElementById('handSeg').style.display = nadi ? 'none' : 'flex';
+    document.getElementById('astroFields').style.display = astro ? 'block' : 'none';
+    document.getElementById('drop').style.display = astro ? 'none' : 'block';
+    document.getElementById('pickRow').style.display = astro ? 'none' : 'flex';
+    document.getElementById('handSeg').style.display = (nadi||astro) ? 'none' : 'flex';
     document.getElementById('dropIcon').textContent = nadi ? '👍' : '🖐️';
     document.getElementById('camGuide').textContent = nadi ? '👍' : '🖐️';
     document.getElementById('camHint').textContent = nadi
@@ -183,7 +201,8 @@
       ? 'Take or choose a thumbprint photo<br><small>Thumb pad close up, or ink print on white paper. Photo is not stored.</small>'
       : 'Take or choose a palm photo<br><small>Good light, palm flat and filling the frame. Photo is not stored.</small>';
     hint.style.display = file ? 'none' : 'block';
-    go.textContent = nadi ? 'Read my Nadi' : 'Read my palm';
+    go.textContent = astro ? 'Read my horoscope' : (nadi ? 'Read my Nadi' : 'Read my palm');
+    go.disabled = astro ? false : !file;
     result.style.display='none';
     error.style.display='none';
   });
@@ -257,7 +276,16 @@
   }
 
   go.addEventListener('click', function(){
-    if(!file) return;
+    if(mode!=='astro' && !file) return;
+    if(mode==='astro'){
+      var an=document.getElementById('astroName').value.trim(),
+          ad=document.getElementById('astroDob').value;
+      if(!an || !ad){
+        error.textContent='Please enter name and date of birth.';
+        error.style.display='block';
+        return;
+      }
+    }
     if(mode==='nadi'){
       var nm=document.getElementById('nadiName').value.trim(),
           db=document.getElementById('nadiDob').value;
@@ -271,8 +299,15 @@
     go.innerHTML='<span class="spinner"></span>'+(lang==='te'?'చూస్తున్నాం…':'Reading…');
     error.style.display='none';
     var fd=new FormData();
-    fd.append('photo',file); fd.append('hand',hand); fd.append('lang',lang);
+    if(file) fd.append('photo',file);
+    fd.append('hand',hand); fd.append('lang',lang);
     fd.append('mode',mode);
+    if(mode==='astro'){
+      fd.append('name',document.getElementById('astroName').value.trim());
+      fd.append('dob',document.getElementById('astroDob').value);
+      fd.append('tob',document.getElementById('astroTob').value);
+      fd.append('place',document.getElementById('astroPlace').value.trim());
+    }
     if(mode==='nadi'){
       fd.append('name',document.getElementById('nadiName').value.trim());
       fd.append('dob',document.getElementById('nadiDob').value);
@@ -282,7 +317,9 @@
       .then(function(r){return r.json();})
       .then(function(d){
         if(d.error) throw new Error(d.error);
-        resultTitle.textContent = mode==='nadi'
+        resultTitle.textContent = mode==='astro'
+          ? (lang==='te' ? 'మీ జాతక ఫలితం' : 'Your Horoscope')
+          : mode==='nadi'
           ? (lang==='te' ? 'మీ నాడీ జాతక ఫలితం' : 'Your Nadi Reading')
           : (lang==='te' ? 'మీ హస్తరేఖా ఫలితం' : 'Your Palm Reading');
         render(d.reading);
@@ -294,8 +331,8 @@
         error.style.display='block';
       })
       .finally(function(){
-        go.disabled=false;
-        go.textContent = mode==='nadi' ? 'Read my Nadi' : 'Read my palm';
+        go.disabled = mode==='astro' ? false : !file;
+        go.textContent = mode==='astro' ? 'Read my horoscope' : (mode==='nadi' ? 'Read my Nadi' : 'Read my palm');
       });
   });
 })();
