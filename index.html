@@ -256,11 +256,24 @@
     torchOn=!torchOn;
     track.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){ torchOn=false; });
   });
-  document.getElementById('camShot').addEventListener('click', function(){
+  // Sharpness score (Laplacian variance on a small grayscale copy).
+  function sharpness(canvas){
+    var w=160, h=Math.round(160*canvas.height/canvas.width);
+    var c=document.createElement('canvas'); c.width=w; c.height=h;
+    var ctx=c.getContext('2d'); ctx.drawImage(canvas,0,0,w,h);
+    var d=ctx.getImageData(0,0,w,h).data, gray=new Float32Array(w*h);
+    for(var i=0;i<w*h;i++) gray[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+    var sum=0,sum2=0,n=0;
+    for(var y=1;y<h-1;y++)for(var x=1;x<w-1;x++){
+      var lap=gray[(y-1)*w+x]+gray[(y+1)*w+x]+gray[y*w+x-1]+gray[y*w+x+1]-4*gray[y*w+x];
+      sum+=lap; sum2+=lap*lap; n++;
+    }
+    var mean=sum/n; return sum2/n-mean*mean;
+  }
+  function grabFrame(){
     var vw=camVideo.videoWidth, vh=camVideo.videoHeight;
     var c=document.createElement('canvas');
     if(mode==='nadi'){
-      // Thumbprint: center-crop square + grayscale/contrast so ridges pop.
       var side=Math.min(vw,vh);
       c.width=side; c.height=side;
       var ctx=c.getContext('2d');
@@ -270,8 +283,30 @@
       c.width=vw; c.height=vh;
       c.getContext('2d').drawImage(camVideo,0,0);
     }
-    closeCam();
-    c.toBlob(function(b){ setPhoto(new File([b],'photo.jpg',{type:'image/jpeg'})); },'image/jpeg',0.92);
+    return c;
+  }
+  document.getElementById('camShot').addEventListener('click', function(){
+    if(mode!=='nadi'){
+      var single=grabFrame(); closeCam();
+      single.toBlob(function(b){ setPhoto(new File([b],'photo.jpg',{type:'image/jpeg'})); },'image/jpeg',0.92);
+      return;
+    }
+    // Nadi: burst of 5 frames, keep the sharpest.
+    var frames=[], tries=0;
+    var iv=setInterval(function(){
+      frames.push(grabFrame());
+      if(++tries>=5){
+        clearInterval(iv);
+        var best=frames[0], bestScore=-1;
+        frames.forEach(function(f){ var s=sharpness(f); if(s>bestScore){bestScore=s;best=f;} });
+        closeCam();
+        best.toBlob(function(b){ setPhoto(new File([b],'photo.jpg',{type:'image/jpeg'})); },'image/jpeg',0.95);
+        if(bestScore<120){
+          error.textContent='Photo looks blurry — an ink print on white paper reads much better. You can retake or continue.';
+          error.style.display='block';
+        }
+      }
+    },180);
   });
 
   // Live city search (OpenStreetMap Nominatim, free). Captures lat/lon so
