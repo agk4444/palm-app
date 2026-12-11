@@ -49,6 +49,13 @@
   .cam-btns button{border:0;cursor:pointer;border-radius:50%;background:#fff;color:#111}
   #camShot{width:76px;height:76px;font-size:32px;border:5px solid rgba(255,255,255,.45)}
   #camClose{width:52px;height:52px;font-size:20px;background:rgba(255,255,255,.25);color:#fff}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tabs button{flex:1;border:1px solid var(--line);background:var(--paper-soft);border-radius:999px;
+        padding:12px 8px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;color:var(--muted)}
+  .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .field{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+        font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  .nadi-fields{display:none}
   .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:14px}
   .result{margin-top:22px;display:none}
   .result h2{font-family:var(--serif);margin:0 0 10px;font-size:26px}
@@ -69,11 +76,15 @@
   </header>
 
   <div class="card">
+    <div class="tabs" id="tabs">
+      <button type="button" data-v="palm" class="on">🖐️ హస్తరేఖ</button>
+      <button type="button" data-v="nadi">👍 నాడీ జాతకం</button>
+    </div>
     <div class="drop" id="drop">
-      <div class="big">🖐️</div>
+      <div class="big" id="dropIcon">🖐️</div>
       <p class="hint" id="hint">అరచేతి ఫోటో తీయండి లేదా ఎంచుకోండి<br>
       <small>Good light, palm flat and filling the frame. Photo is not stored.</small></p>
-      <img id="preview" alt="Your palm photo">
+      <img id="preview" alt="Your photo">
     </div>
     <div class="row">
       <button type="button" class="pick" id="takeBtn">📷 ఫోటో తీయండి · Take photo</button>
@@ -84,12 +95,27 @@
 
     <div class="cam" id="cam">
       <video id="camVideo" autoplay playsinline muted></video>
-      <div class="cam-guide">🖐️</div>
-      <p class="cam-hint">అరచేతిని ఫ్రేమ్‌లో పెట్టండి · Fit your palm in the frame</p>
+      <div class="cam-guide" id="camGuide">🖐️</div>
+      <p class="cam-hint" id="camHint">అరచేతిని ఫ్రేమ్‌లో పెట్టండి · Fit your palm in the frame</p>
       <div class="cam-btns">
         <button type="button" id="camShot">📷</button>
         <button type="button" id="camClose">✕</button>
       </div>
+    </div>
+
+    <div class="nadi-fields" id="nadiFields">
+      <div class="row">
+        <input class="field" id="nadiName" type="text" placeholder="పేరు · Name" autocomplete="name">
+      </div>
+      <div class="row">
+        <input class="field" id="nadiDob" type="date" aria-label="Date of birth">
+        <div class="seg" id="genderSeg">
+          <button type="button" data-v="male" class="on">పురుషుడు · Male</button>
+          <button type="button" data-v="female">స్త్రీ · Female</button>
+        </div>
+      </div>
+      <p class="note" id="thumbNote">పురుషులకు కుడి బొటనవేలు, స్త్రీలకు ఎడమ బొటనవేలు. బొటనవేలిని కెమెరాకు దగ్గరగా చూపించండి, లేదా తెల్ల కాగితంపై సిరా ముద్ర వేసి ఫోటో తీయండి.<br>
+      Right thumb for men, left for women. Show the thumb pad close to the camera, or photograph an ink print on white paper.</p>
     </div>
 
     <div class="row">
@@ -123,7 +149,7 @@
       go=document.getElementById('go'), error=document.getElementById('error'),
       result=document.getElementById('result'), reading=document.getElementById('reading'),
       resultTitle=document.getElementById('resultTitle');
-  var hand='right', lang='te', file=null;
+  var hand='right', lang='te', file=null, mode='palm', gender='male';
 
   function seg(id, set){
     var el=document.getElementById(id);
@@ -135,6 +161,30 @@
   }
   seg('handSeg', function(v){hand=v});
   seg('langSeg', function(v){lang=v});
+  seg('genderSeg', function(v){gender=v});
+
+  var tabs=document.getElementById('tabs');
+  tabs.addEventListener('click', function(e){
+    if(e.target.tagName!=='BUTTON') return;
+    Array.prototype.forEach.call(tabs.children,function(b){b.classList.remove('on')});
+    e.target.classList.add('on');
+    mode=e.target.getAttribute('data-v');
+    var nadi = mode==='nadi';
+    document.getElementById('nadiFields').style.display = nadi ? 'block' : 'none';
+    document.getElementById('handSeg').style.display = nadi ? 'none' : 'flex';
+    document.getElementById('dropIcon').textContent = nadi ? '👍' : '🖐️';
+    document.getElementById('camGuide').textContent = nadi ? '👍' : '🖐️';
+    document.getElementById('camHint').textContent = nadi
+      ? 'బొటనవేలిని దగ్గరగా చూపించండి · Show your thumb pad close up'
+      : 'అరచేతిని ఫ్రేమ్‌లో పెట్టండి · Fit your palm in the frame';
+    hint.innerHTML = nadi
+      ? 'బొటనవేలి ముద్ర ఫోటో తీయండి లేదా ఎంచుకోండి<br><small>Thumb pad close up, or ink print on white paper. Photo is not stored.</small>'
+      : 'అరచేతి ఫోటో తీయండి లేదా ఎంచుకోండి<br><small>Good light, palm flat and filling the frame. Photo is not stored.</small>';
+    hint.style.display = file ? 'none' : 'block';
+    go.textContent = nadi ? 'నాడీ ఫలితం చెప్పండి · Read my Nadi' : 'ఫలితం చెప్పండి · Read my palm';
+    result.style.display='none';
+    error.style.display='none';
+  });
 
   drop.addEventListener('click', function(){ fileInput.click(); });
   document.getElementById('chooseBtn').addEventListener('click', function(){ fileInput.click(); });
@@ -189,16 +239,33 @@
 
   go.addEventListener('click', function(){
     if(!file) return;
+    if(mode==='nadi'){
+      var nm=document.getElementById('nadiName').value.trim(),
+          db=document.getElementById('nadiDob').value;
+      if(!nm || !db){
+        error.textContent='పేరు మరియు పుట్టిన తేదీ ఇవ్వండి · Please enter name and date of birth.';
+        error.style.display='block';
+        return;
+      }
+    }
     go.disabled=true;
-    go.innerHTML='<span class="spinner"></span>'+(lang==='te'?'రేఖలు చూస్తున్నాం…':'Reading your palm…');
+    go.innerHTML='<span class="spinner"></span>'+(lang==='te'?'చూస్తున్నాం…':'Reading…');
     error.style.display='none';
     var fd=new FormData();
     fd.append('photo',file); fd.append('hand',hand); fd.append('lang',lang);
+    fd.append('mode',mode);
+    if(mode==='nadi'){
+      fd.append('name',document.getElementById('nadiName').value.trim());
+      fd.append('dob',document.getElementById('nadiDob').value);
+      fd.append('gender',gender);
+    }
     fetch('palm.php',{method:'POST',body:fd})
       .then(function(r){return r.json();})
       .then(function(d){
         if(d.error) throw new Error(d.error);
-        resultTitle.textContent = lang==='te' ? 'మీ హస్తరేఖా ఫలితం' : 'Your Palm Reading';
+        resultTitle.textContent = mode==='nadi'
+          ? (lang==='te' ? 'మీ నాడీ జాతక ఫలితం' : 'Your Nadi Reading')
+          : (lang==='te' ? 'మీ హస్తరేఖా ఫలితం' : 'Your Palm Reading');
         render(d.reading);
         result.style.display='block';
         result.scrollIntoView({behavior:'smooth'});
@@ -209,7 +276,7 @@
       })
       .finally(function(){
         go.disabled=false;
-        go.textContent='ఫలితం చెప్పండి · Read my palm';
+        go.textContent = mode==='nadi' ? 'నాడీ ఫలితం చెప్పండి · Read my Nadi' : 'ఫలితం చెప్పండి · Read my palm';
       });
   });
 })();

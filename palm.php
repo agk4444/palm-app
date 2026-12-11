@@ -102,6 +102,14 @@ if (rate_limited($ip)) {
 
 $hand = (isset($_POST['hand']) && $_POST['hand'] === 'left') ? 'left' : 'right';
 $lang = (isset($_POST['lang']) && $_POST['lang'] === 'en') ? 'en' : 'te';
+$mode = (isset($_POST['mode']) && $_POST['mode'] === 'nadi') ? 'nadi' : 'palm';
+// Nadi fields (sanitized, length-capped; used only inside the prompt).
+$nadi_name = isset($_POST['name']) ? mb_substr(trim((string) $_POST['name']), 0, 60) : '';
+$nadi_dob = isset($_POST['dob']) ? mb_substr(trim((string) $_POST['dob']), 0, 20) : '';
+$nadi_gender = (isset($_POST['gender']) && $_POST['gender'] === 'female') ? 'female' : 'male';
+if ($mode === 'nadi' && ($nadi_name === '' || $nadi_dob === '')) {
+    fail(400, 'Please enter name and date of birth for the Nadi reading.');
+}
 
 if (!isset($_FILES['photo']) || $_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
     fail(400, 'Please choose a palm photo first.');
@@ -177,7 +185,25 @@ if (!$openrouter_key) {
 
 // ---- prompt ----
 $hand_word = $hand === 'left' ? 'left' : 'right';
-if ($lang === 'te') {
+if ($mode === 'nadi') {
+    $thumb_word = $nadi_gender === 'female' ? 'left' : 'right';
+    if ($lang === 'te') {
+        $prompt = "మీరు నాడీ జ్యోతిష్యంలో నిపుణుడైన నాడీ పాఠకుడు. ఇది {$nadi_name} అనే వ్యక్తి యొక్క {$thumb_word} బొటనవేలి ముద్ర ఫోటో. "
+            . "పుట్టిన తేదీ: {$nadi_dob}. ముందు బొటనవేలి ముద్ర రకాన్ని (చక్రం/వలయం, ఉచ్చు, వంపు) గుర్తించి చెప్పండి. "
+            . "తరువాత నాడీ జాతక శైలిలో తెలుగులో సరళంగా ఫలితం చెప్పండి. ఈ కాండాలతో చెప్పండి: "
+            . "సాధారణ కాండం, కుటుంబ కాండం, వృత్తి మరియు ధన కాండం, ఆరోగ్య కాండం, పరిహార కాండం. "
+            . "ప్రతి కాండం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి కాండం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని కాండాలు పూర్తి చేయండి. "
+            . "ముద్ర స్పష్టంగా కనిపించకపోతే నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే, నిజమైన తాటి ఆకు నాడీ పఠనం కాదని చివర్లో ఒక వాక్యం చేర్చండి. "
+            . "ఫోటోలో బొటనవేలి ముద్ర లేకపోతే, ముద్ర ఫోటో పంపమని మాత్రమే చెప్పండి.";
+    } else {
+        $prompt = "You are an expert Nadi astrologer. This is a photo of the {$thumb_word} thumbprint of a person named {$nadi_name}, born {$nadi_dob}. "
+            . "First identify the thumbprint pattern type (whorl, loop, or arch). Then give a Nadi-style reading in simple English with these kandams: "
+            . "General Kandam, Family Kandam, Career and Wealth Kandam, Health Kandam, Remedies Kandam. "
+            . "Make each kandam heading **bold like this**. Keep each kandam to 3-4 sentences and complete every kandam. "
+            . "If the print is not clearly visible, say so honestly. End with one sentence noting this is for entertainment and not a real palm-leaf Nadi reading. "
+            . "If the photo does not show a thumbprint, only ask for a thumbprint photo.";
+    }
+} elseif ($lang === 'te') {
     $prompt = "మీరు హస్త సాముద్రిక శాస్త్రంలో నిపుణుడైన జ్యోతిష్కుడు. ఇది ఒక వ్యక్తి యొక్క {$hand_word} అరచేతి ఫోటో. "
         . "ఫోటోలో కనిపించే రేఖలను మాత్రమే ఆధారంగా చేసుకుని, తెలుగులో సరళంగా, స్నేహపూర్వకంగా హస్తరేఖా ఫలితం చెప్పండి. "
         . "ఈ విభాగాలతో చెప్పండి: జీవన రేఖ, శిరో రేఖ (బుద్ధి రేఖ), హృదయ రేఖ, భాగ్య రేఖ, అరచేతి ఆకృతి మరియు వేళ్లు, మొత్తం ఫలితం. "
