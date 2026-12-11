@@ -285,15 +285,20 @@
     var q=astroPlace.value.trim();
     if(q.length<3){ cityList.style.display='none'; return; }
     cityTimer=setTimeout(function(){
-      fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&accept-language=en&q='+encodeURIComponent(q))
+      fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=12&accept-language=en&q='+encodeURIComponent(q))
         .then(function(r){return r.json();})
         .then(function(rows){
           if(!rows.length){ cityList.style.display='none'; return; }
           cityList.innerHTML='';
+          var seen={};
           rows.forEach(function(row){
             var a=row.address||{};
             var name=a.city||a.town||a.village||a.county||row.display_name.split(',')[0];
             var sub=[a.state,a.country].filter(Boolean).join(', ');
+            var key=(name+'|'+sub).toLowerCase();
+            if(seen[key]) return;
+            seen[key]=1;
+            if(Object.keys(seen).length>6) return;
             var b=document.createElement('button');
             b.type='button';
             b.innerHTML=name+(sub?' <small>'+sub+'</small>':'');
