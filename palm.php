@@ -109,6 +109,7 @@ $nadi_dob = isset($_POST['dob']) ? mb_substr(trim((string) $_POST['dob']), 0, 20
 $nadi_gender = (isset($_POST['gender']) && $_POST['gender'] === 'female') ? 'female' : 'male';
 $astro_time = isset($_POST['tob']) ? mb_substr(trim((string) $_POST['tob']), 0, 10) : '';
 $astro_place = isset($_POST['place']) ? mb_substr(trim((string) $_POST['place']), 0, 80) : '';
+$astro_coords = isset($_POST['coords']) ? mb_substr(trim((string) $_POST['coords']), 0, 30) : '';
 if ($mode === 'nadi' && ($nadi_name === '' || $nadi_dob === '')) {
     fail(400, 'Please enter name and date of birth for the Nadi reading.');
 }
@@ -196,6 +197,9 @@ $hand_word = $hand === 'left' ? 'left' : 'right';
 if ($mode === 'astro') {
     $when = $nadi_dob . ($astro_time !== '' ? ' at ' . $astro_time : '');
     $where = $astro_place !== '' ? $astro_place : 'India';
+    if ($astro_coords !== '') {
+        $where .= ' (coordinates ' . $astro_coords . ')';
+    }
     if ($lang === 'te') {
         $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}. "
             . "ఈ వివరాల ఆధారంగా తెలుగులో సరళంగా జాతక ఫలితం చెప్పండి. ఈ విభాగాలతో చెప్పండి: "
