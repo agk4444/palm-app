@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>హస్తరేఖ — Hasta Rekha Palm Reading</title>
+<meta name="description" content="Upload a photo of your palm and get a hasta samudrika palm reading in Telugu or English. Free, for entertainment.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237a2e1d'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23faf6ee' font-family='serif'%3E%E0%B0%B9%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#faf6ee; --paper-soft:#f3ecdd; --ink:#221c15; --muted:#6b5d4f;
+    --line:#e5dccb; --accent:#7a2e1d; --accent-soft:#f6e8e2; --gold:#b45309;
+    --card:#fffdf8; --shadow:0 1px 2px rgba(34,28,21,.06),0 8px 24px rgba(34,28,21,.06);
+    --serif:"Fraunces",Georgia,serif; --sans:"Inter",-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .page{max-width:640px;margin:0 auto;padding:44px 20px 64px}
+  .masthead{text-align:center;margin-bottom:30px}
+  .eyebrow{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+  h1{margin:0;font-family:var(--serif);font-weight:600;font-size:clamp(38px,8vw,56px);line-height:1.05}
+  .subtitle{color:var(--muted);margin:14px auto 0;max-width:460px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--paper-soft)}
+  .drop:hover{border-color:var(--accent)}
+  .drop img{max-width:100%;max-height:340px;border-radius:10px;display:none;margin:0 auto}
+  .drop .hint{color:var(--muted);font-size:15px}
+  .drop .big{font-size:40px;line-height:1}
+  .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:1;min-width:150px}
+  .seg button{flex:1;border:0;background:transparent;padding:10px 8px;font:inherit;font-size:15px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:600}
+  .go{width:100%;margin-top:18px;border:0;border-radius:999px;background:var(--accent);color:#fff;
+      font:inherit;font-weight:600;font-size:17px;padding:14px;cursor:pointer}
+  .go:disabled{opacity:.55;cursor:wait}
+  .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:14px}
+  .result{margin-top:22px;display:none}
+  .result h2{font-family:var(--serif);margin:0 0 10px;font-size:26px}
+  .reading p{margin:0 0 12px}
+  .error{color:#9b1c1c;display:none;margin-top:14px;text-align:center}
+  .back{display:block;text-align:center;margin-top:28px;color:var(--accent);text-decoration:none;font-weight:600}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);
+           border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <p class="eyebrow">Hasta Samudrika</p>
+    <h1>హస్తరేఖ</h1>
+    <p class="subtitle">మీ అరచేతి ఫోటో పంపండి — జీవన, శిరో, హృదయ, భాగ్య రేఖల ఫలితం తెలుగులో చెబుతాం. Upload a palm photo for a reading in Telugu or English.</p>
+  </header>
+
+  <div class="card">
+    <div class="drop" id="drop">
+      <div class="big">🖐️</div>
+      <p class="hint" id="hint">అరచేతి ఫోటో ఎంచుకోండి / Tap to take or choose a palm photo<br>
+      <small>Good light, palm flat and filling the frame. Photo is not stored.</small></p>
+      <img id="preview" alt="Your palm photo">
+    </div>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+
+    <div class="row">
+      <div class="seg" id="handSeg">
+        <button type="button" data-v="right" class="on">కుడి చేయి · Right</button>
+        <button type="button" data-v="left">ఎడమ చేయి · Left</button>
+      </div>
+      <div class="seg" id="langSeg">
+        <button type="button" data-v="te" class="on">తెలుగు</button>
+        <button type="button" data-v="en">English</button>
+      </div>
+    </div>
+
+    <button class="go" id="go" disabled>ఫలితం చెప్పండి · Read my palm</button>
+    <p class="error" id="error"></p>
+    <p class="note">వినోదం కోసం మాత్రమే · For entertainment only. Free service, up to 20 readings per hour.</p>
+  </div>
+
+  <div class="card result" id="result">
+    <h2 id="resultTitle">మీ హస్తరేఖా ఫలితం</h2>
+    <div class="reading" id="reading"></div>
+  </div>
+
+  <a class="back" href="https://telugu.socialnews.xyz">&larr; All Telugu apps</a>
+</div>
+
+<script>
+(function(){
+  var fileInput=document.getElementById('file'), drop=document.getElementById('drop'),
+      preview=document.getElementById('preview'), hint=document.getElementById('hint'),
+      go=document.getElementById('go'), error=document.getElementById('error'),
+      result=document.getElementById('result'), reading=document.getElementById('reading'),
+      resultTitle=document.getElementById('resultTitle');
+  var hand='right', lang='te', file=null;
+
+  function seg(id, set){
+    var el=document.getElementById(id);
+    el.addEventListener('click', function(e){
+      if(e.target.tagName!=='BUTTON') return;
+      Array.prototype.forEach.call(el.children,function(b){b.classList.remove('on')});
+      e.target.classList.add('on'); set(e.target.getAttribute('data-v'));
+    });
+  }
+  seg('handSeg', function(v){hand=v});
+  seg('langSeg', function(v){lang=v});
+
+  drop.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(){
+    file=fileInput.files[0]||null;
+    if(!file) return;
+    preview.src=URL.createObjectURL(file);
+    preview.style.display='block';
+    hint.style.display='none';
+    go.disabled=false;
+    error.style.display='none';
+  });
+
+  function render(text){
+    var esc=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    esc=esc.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+    reading.innerHTML=esc.split(/\n\s*\n/).map(function(p){
+      return '<p>'+p.replace(/\n/g,'<br>')+'</p>';
+    }).join('');
+  }
+
+  go.addEventListener('click', function(){
+    if(!file) return;
+    go.disabled=true;
+    go.innerHTML='<span class="spinner"></span>'+(lang==='te'?'రేఖలు చూస్తున్నాం…':'Reading your palm…');
+    error.style.display='none';
+    var fd=new FormData();
+    fd.append('photo',file); fd.append('hand',hand); fd.append('lang',lang);
+    fetch('palm.php',{method:'POST',body:fd})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(d.error) throw new Error(d.error);
+        resultTitle.textContent = lang==='te' ? 'మీ హస్తరేఖా ఫలితం' : 'Your Palm Reading';
+        render(d.reading);
+        result.style.display='block';
+        result.scrollIntoView({behavior:'smooth'});
+      })
+      .catch(function(e){
+        error.textContent=e.message||'Something went wrong — please try again.';
+        error.style.display='block';
+      })
+      .finally(function(){
+        go.disabled=false;
+        go.textContent='ఫలితం చెప్పండి · Read my palm';
+      });
+  });
+})();
+</script>
+</body>
+</html>

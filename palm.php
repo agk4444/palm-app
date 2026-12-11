@@ -1,0 +1,255 @@
+<?php
+/**
+ * Hasta Rekha — palm reading (entertainment).
+ *
+ * POST multipart: photo (jpg/png/webp, <= 8 MB), hand (left|right),
+ *                 lang (te|en)
+ * -> JSON {"reading": "...markdown-ish text..."}
+ *
+ * The photo is sent to a free vision model on OpenRouter and is NOT
+ * stored on this server. Model: openrouter/free router (accepts image
+ * input), falling back to nvidia/nemotron-3.5-super-vl:free on error.
+ * Free tier is rate-limited upstream (bursty 429s), so one retry after
+ * 15s, then an honest "busy" message. Stay-free is Gopi's standing call
+ * for the Telugu apps (Nov 18).
+ *
+ * OpenRouter key, first hit wins (same as agama/sanatana/vemana):
+ *   1. environment variable OPENROUTER_API_KEY
+ *   2. config.php next to this file: define('OPENROUTER_API_KEY', 'sk-or-...');
+ *   3. WordPress option wprag_openrouter_key, read via wp-config.php DB.
+ *
+ * No secrets are stored in this file.
+ */
+
+header('Content-Type: application/json; charset=utf-8');
+
+define('WP_ROOT', '/var/www/vhosts/socialnews.xyz/httpdocs/specpals.com/clickandbuilds/SocialNewsXYZ');
+define('CHAT_URL', 'https://openrouter.ai/api/v1/chat/completions');
+define('CHAT_MODEL', 'openrouter/free');
+define('FALLBACK_MODEL', 'nvidia/nemotron-3.5-super-vl:free');
+define('RATE_LIMIT_MAX', 20);      // readings per IP per hour
+define('RATE_LIMIT_WINDOW', 3600); // seconds
+define('MAX_BYTES', 8 * 1024 * 1024);
+
+set_time_limit(150);
+
+function fail($code, $msg)
+{
+    http_response_code($code);
+    echo json_encode(array('error' => $msg));
+    exit;
+}
+
+// ---- rate limit (per IP, file-based, fails open if the store is unusable) ----
+function rate_limited($ip)
+{
+    $dir = __DIR__ . '/data';
+    $file = $dir . '/ratelimit.json';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+        return false;
+    }
+    $fp = @fopen($file, 'c+');
+    if (!$fp) {
+        return false;
+    }
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        return false;
+    }
+    $raw = stream_get_contents($fp);
+    $store = $raw ? json_decode($raw, true) : array();
+    if (!is_array($store)) {
+        $store = array();
+    }
+    $now = time();
+    $key = md5($ip);
+    $hits = isset($store[$key]) ? $store[$key] : array();
+    $hits = array_values(array_filter($hits, function ($t) use ($now) {
+        return ($now - $t) < RATE_LIMIT_WINDOW;
+    }));
+    if (count($hits) >= RATE_LIMIT_MAX) {
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return true;
+    }
+    $hits[] = $now;
+    $store[$key] = $hits;
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, json_encode($store));
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return false;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    fail(405, 'POST only.');
+}
+
+$ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
+if (rate_limited($ip)) {
+    fail(429, 'Too many readings from this address — please wait a while and try again.');
+}
+
+$hand = (isset($_POST['hand']) && $_POST['hand'] === 'left') ? 'left' : 'right';
+$lang = (isset($_POST['lang']) && $_POST['lang'] === 'en') ? 'en' : 'te';
+
+if (!isset($_FILES['photo']) || $_FILES['photo']['error'] !== UPLOAD_ERR_OK) {
+    fail(400, 'Please choose a palm photo first.');
+}
+if ($_FILES['photo']['size'] > MAX_BYTES) {
+    fail(400, 'Photo is too large — please keep it under 8 MB.');
+}
+$tmp = $_FILES['photo']['tmp_name'];
+$info = @getimagesize($tmp);
+$mime_map = array(IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_PNG => 'image/png', IMAGETYPE_WEBP => 'image/webp');
+if ($info === false || !isset($mime_map[$info[2]])) {
+    fail(400, 'That file is not a JPG, PNG or WebP photo.');
+}
+$mime = $mime_map[$info[2]];
+
+// Downscale big photos to max 1024px on the long side (GD), re-encode JPEG.
+$bytes = file_get_contents($tmp);
+if (function_exists('imagecreatefromstring') && max($info[0], $info[1]) > 1024) {
+    $img = @imagecreatefromstring($bytes);
+    if ($img !== false) {
+        $scale = 1024 / max($info[0], $info[1]);
+        $nw = (int) round($info[0] * $scale);
+        $nh = (int) round($info[1] * $scale);
+        $small = imagecreatetruecolor($nw, $nh);
+        imagecopyresampled($small, $img, 0, 0, 0, 0, $nw, $nh, $info[0], $info[1]);
+        ob_start();
+        imagejpeg($small, null, 85);
+        $bytes = ob_get_clean();
+        $mime = 'image/jpeg';
+        imagedestroy($img);
+        imagedestroy($small);
+    }
+}
+$data_url = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+
+// ---- OpenRouter key: env, then config.php, then the WordPress option ----
+$openrouter_key = getenv('OPENROUTER_API_KEY');
+if (!$openrouter_key && file_exists(__DIR__ . '/config.php')) {
+    include __DIR__ . '/config.php';
+    if (defined('OPENROUTER_API_KEY')) {
+        $openrouter_key = OPENROUTER_API_KEY;
+    }
+}
+if (!$openrouter_key) {
+    $wp_config = WP_ROOT . '/wp-config.php';
+    $text = @file_get_contents($wp_config);
+    if ($text !== false) {
+        $get = function ($k) use ($text) {
+            return preg_match("/define\(\s*'" . $k . "'\s*,\s*'([^']+)'/", $text, $m) ? $m[1] : null;
+        };
+        $prefix = preg_match("/\\\$table_prefix\s*=\s*'([^']+)'/", $text, $m) ? $m[1] : 'l9huvwhjjm';
+        try {
+            $pdo = new PDO(
+                'mysql:host=' . ($get('DB_HOST') ?: '127.0.0.1') . ';dbname=' . $get('DB_NAME') . ';charset=utf8mb4',
+                $get('DB_USER'),
+                $get('DB_PASSWORD'),
+                array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false)
+            );
+            $stmt = $pdo->prepare('SELECT option_value FROM ' . $prefix . 'options WHERE option_name = :name LIMIT 1');
+            $stmt->execute(array(':name' => 'wprag_openrouter_key'));
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row && !empty($row['option_value'])) {
+                $openrouter_key = trim($row['option_value']);
+            }
+        } catch (Exception $e) {
+            // fall through to the not-configured error below
+        }
+    }
+}
+if (!$openrouter_key) {
+    fail(500, 'The reading service is not configured on this server yet.');
+}
+
+// ---- prompt ----
+$hand_word = $hand === 'left' ? 'left' : 'right';
+if ($lang === 'te') {
+    $prompt = "మీరు హస్త సాముద్రిక శాస్త్రంలో నిపుణుడైన జ్యోతిష్కుడు. ఇది ఒక వ్యక్తి యొక్క {$hand_word} అరచేతి ఫోటో. "
+        . "ఫోటోలో కనిపించే రేఖలను మాత్రమే ఆధారంగా చేసుకుని, తెలుగులో సరళంగా, స్నేహపూర్వకంగా హస్తరేఖా ఫలితం చెప్పండి. "
+        . "ఈ విభాగాలతో చెప్పండి: జీవన రేఖ, శిరో రేఖ (బుద్ధి రేఖ), హృదయ రేఖ, భాగ్య రేఖ, అరచేతి ఆకృతి మరియు వేళ్లు, మొత్తం ఫలితం. "
+        . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. రేఖ స్పష్టంగా కనిపించకపోతే, కనిపించడం లేదని నిజాయితీగా చెప్పండి, ఊహించకండి. "
+        . "ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి. ఫోటోలో అరచేయి లేకపోతే, అరచేతి ఫోటో పంపమని మాత్రమే చెప్పండి.";
+} else {
+    $prompt = "You are an expert palmist in the Indian hasta samudrika tradition. This is a photo of a person's {$hand_word} palm. "
+        . "Give a friendly palm reading in simple English, based only on lines actually visible in the photo. "
+        . "Use these sections: Life Line, Head Line, Heart Line, Fate Line, Palm Shape and Fingers, Overall. "
+        . "Make each section heading **bold like this**. If a line is not clearly visible, say so honestly instead of inventing it. "
+        . "End with one sentence noting this is for entertainment. If the photo does not show a palm, only ask for a palm photo.";
+}
+
+function http_post_json($url, $payload, $headers, $timeout)
+{
+    if (!function_exists('curl_init')) {
+        return array(null, 'PHP curl is not available on this server.', 0);
+    }
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
+    $out = curl_exec($ch);
+    $err = curl_error($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($out === false) {
+        return array(null, 'Request failed: ' . $err, $code);
+    }
+    $data = json_decode($out, true);
+    if ($code >= 400) {
+        $detail = isset($data['error']['message']) ? $data['error']['message'] : ('HTTP ' . $code);
+        return array(null, $detail, $code);
+    }
+    return array($data, null, $code);
+}
+
+function ask_model($model, $key, $prompt, $data_url)
+{
+    $payload = array(
+        'model' => $model,
+        'messages' => array(
+            array(
+                'role' => 'user',
+                'content' => array(
+                    array('type' => 'text', 'text' => $prompt),
+                    array('type' => 'image_url', 'image_url' => array('url' => $data_url)),
+                ),
+            ),
+        ),
+        'max_tokens' => 1200,
+        'temperature' => 0.7,
+    );
+    list($data, $err, $code) = http_post_json(
+        CHAT_URL,
+        $payload,
+        array('Content-Type: application/json', 'Authorization: Bearer ' . $key),
+        90
+    );
+    if ($err !== null) {
+        return array(null, $err, $code);
+    }
+    $text = isset($data['choices'][0]['message']['content']) ? trim($data['choices'][0]['message']['content']) : '';
+    if ($text === '') {
+        return array(null, 'Empty answer from model.', $code);
+    }
+    return array($text, null, $code);
+}
+
+list($reading, $err, $code) = ask_model(CHAT_MODEL, $openrouter_key, $prompt, $data_url);
+if ($reading === null && $code === 429) {
+    sleep(15);
+    list($reading, $err, $code) = ask_model(CHAT_MODEL, $openrouter_key, $prompt, $data_url);
+}
+if ($reading === null) {
+    list($reading, $err, $code) = ask_model(FALLBACK_MODEL, $openrouter_key, $prompt, $data_url);
+}
+if ($reading === null) {
+    fail(502, 'The free reading service is busy right now — please try again in a minute.');
+}
+
+echo json_encode(array('reading' => $reading));
