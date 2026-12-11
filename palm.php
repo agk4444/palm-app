@@ -181,13 +181,13 @@ if ($lang === 'te') {
     $prompt = "మీరు హస్త సాముద్రిక శాస్త్రంలో నిపుణుడైన జ్యోతిష్కుడు. ఇది ఒక వ్యక్తి యొక్క {$hand_word} అరచేతి ఫోటో. "
         . "ఫోటోలో కనిపించే రేఖలను మాత్రమే ఆధారంగా చేసుకుని, తెలుగులో సరళంగా, స్నేహపూర్వకంగా హస్తరేఖా ఫలితం చెప్పండి. "
         . "ఈ విభాగాలతో చెప్పండి: జీవన రేఖ, శిరో రేఖ (బుద్ధి రేఖ), హృదయ రేఖ, భాగ్య రేఖ, అరచేతి ఆకృతి మరియు వేళ్లు, మొత్తం ఫలితం. "
-        . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. రేఖ స్పష్టంగా కనిపించకపోతే, కనిపించడం లేదని నిజాయితీగా చెప్పండి, ఊహించకండి. "
+        . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. రేఖ స్పష్టంగా కనిపించకపోతే, కనిపించడం లేదని నిజాయితీగా చెప్పండి, ఊహించకండి. "
         . "ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి. ఫోటోలో అరచేయి లేకపోతే, అరచేతి ఫోటో పంపమని మాత్రమే చెప్పండి.";
 } else {
     $prompt = "You are an expert palmist in the Indian hasta samudrika tradition. This is a photo of a person's {$hand_word} palm. "
         . "Give a friendly palm reading in simple English, based only on lines actually visible in the photo. "
         . "Use these sections: Life Line, Head Line, Heart Line, Fate Line, Palm Shape and Fingers, Overall. "
-        . "Make each section heading **bold like this**. If a line is not clearly visible, say so honestly instead of inventing it. "
+        . "Make each section heading **bold like this**. Keep each section to 3-4 sentences and complete every section. If a line is not clearly visible, say so honestly instead of inventing it. "
         . "End with one sentence noting this is for entertainment. If the photo does not show a palm, only ask for a palm photo.";
 }
 
@@ -230,7 +230,11 @@ function ask_model($model, $key, $prompt, $data_url)
                 ),
             ),
         ),
-        'max_tokens' => 1200,
+        // Telugu tokenizes denser than English and Qwen4 may spend tokens
+        // reasoning — 1200 truncated readings mid-section (tester reports
+        // Dec 11). 3000 leaves room; output is billed per token used, so
+        // the cap itself costs nothing.
+        'max_tokens' => 3000,
         'temperature' => 0.7,
     );
     list($data, $err, $code) = http_post_json(
@@ -243,6 +247,33 @@ function ask_model($model, $key, $prompt, $data_url)
         return array(null, $err, $code);
     }
     $text = isset($data['choices'][0]['message']['content']) ? trim($data['choices'][0]['message']['content']) : '';
+    $finish = isset($data['choices'][0]['finish_reason']) ? $data['choices'][0]['finish_reason'] : '';
+    if ($text !== '' && $finish === 'length') {
+        // Truncated mid-reading: ask the same model to continue where it
+        // stopped, once, and stitch the parts together.
+        $payload2 = array(
+            'model' => $model,
+            'messages' => array(
+                array('role' => 'user', 'content' => $prompt),
+                array('role' => 'assistant', 'content' => $text),
+                array('role' => 'user', 'content' => 'Continue exactly where you stopped and finish the remaining sections. Do not repeat anything.'),
+            ),
+            'max_tokens' => 3000,
+            'temperature' => 0.7,
+        );
+        list($data2, $err2) = http_post_json(
+            CHAT_URL,
+            $payload2,
+            array('Content-Type: application/json', 'Authorization: Bearer ' . $key),
+            90
+        );
+        if ($err2 === null && isset($data2['choices'][0]['message']['content'])) {
+            $more = trim($data2['choices'][0]['message']['content']);
+            if ($more !== '') {
+                $text .= "\n\n" . $more;
+            }
+        }
+    }
     if ($text === '') {
         return array(null, 'Empty answer from model.', $code);
     }
