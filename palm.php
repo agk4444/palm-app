@@ -204,13 +204,13 @@ if ($mode === 'astro') {
         $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}. "
             . "ఈ వివరాల ఆధారంగా తెలుగులో సరళంగా జాతక ఫలితం చెప్పండి. ఈ విభాగాలతో చెప్పండి: "
             . "రాశి మరియు నక్షత్రం, వ్యక్తిత్వం, వృత్తి మరియు ధనం, కుటుంబం మరియు వివాహం, ఆరోగ్యం, ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం, పరిహారాలు. "
-            . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. "
+            . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 2-3 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. "
             . "జనన సమయం ఇవ్వకపోతే లగ్నం ఖచ్చితంగా చెప్పలేమని నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి.";
     } else {
         $prompt = "You are an expert Vedic astrologer. Birth details of {$nadi_name}: born {$when} at {$where}. "
             . "Give a horoscope reading in simple English with these sections: "
             . "Rashi and Nakshatra, Personality, Career and Wealth, Family and Marriage, Health, Current Dasha and the Year Ahead, Remedies. "
-            . "Make each section heading **bold like this**. Keep each section to 3-4 sentences and complete every section. "
+            . "Make each section heading **bold like this**. Keep each section to 2-3 sentences and complete every section. "
             . "If birth time is not given, honestly note the lagna cannot be fixed exactly. "
             . "End with one sentence noting this is for entertainment.";
     }
@@ -272,7 +272,7 @@ function http_post_json($url, $payload, $headers, $timeout)
     return array($data, null, $code);
 }
 
-function ask_model($model, $key, $prompt, $data_url)
+function ask_model($model, $key, $prompt, $data_url, $max_tokens = 3000)
 {
     $content = array(array('type' => 'text', 'text' => $prompt));
     if ($data_url !== null) {
@@ -290,7 +290,7 @@ function ask_model($model, $key, $prompt, $data_url)
         // reasoning — 1200 truncated readings mid-section (tester reports
         // Dec 11). 3000 leaves room; output is billed per token used, so
         // the cap itself costs nothing.
-        'max_tokens' => 3000,
+        'max_tokens' => $max_tokens,
         'temperature' => 0.7,
     );
     list($data, $err, $code) = http_post_json(
@@ -350,8 +350,12 @@ function log_error($model, $code, $err)
 }
 
 $reading = null;
-foreach (MODEL_CHAIN as $model) {
-    list($reading, $err, $code) = ask_model($model, $openrouter_key, $prompt, $data_url);
+$chain = ($mode === 'astro')
+    ? array('qwen/qwen3.7-flash', 'qwen/qwen4-35b-a3b', 'openrouter/free')
+    : MODEL_CHAIN;
+$max_tokens = ($mode === 'astro') ? 1800 : 3000;
+foreach ($chain as $model) {
+    list($reading, $err, $code) = ask_model($model, $openrouter_key, $prompt, $data_url, $max_tokens);
     if ($reading !== null) {
         break;
     }
@@ -363,9 +367,9 @@ foreach (MODEL_CHAIN as $model) {
 if ($reading === null) {
     // One last try on the router after a longer pause.
     sleep(15);
-    list($reading, $err, $code) = ask_model(CHAT_MODEL, $openrouter_key, $prompt, $data_url);
+    list($reading, $err, $code) = ask_model($chain[0], $openrouter_key, $prompt, $data_url, $max_tokens);
     if ($reading === null) {
-        log_error(CHAT_MODEL . ' (retry)', $code, $err);
+        log_error($chain[0] . ' (retry)', $code, $err);
     }
 }
 if ($reading === null) {
