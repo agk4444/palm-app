@@ -202,14 +202,20 @@ if ($mode === 'astro') {
     if ($astro_coords !== '') {
         $where .= ' (coordinates ' . $astro_coords . ')';
     }
+    // Chart facts computed in code; model must use them as-is.
+    require_once __DIR__ . '/vedic.php';
+    $facts = vedic_facts($nadi_dob, $astro_time, $astro_coords);
+    $facts_line = $facts
+        ? ' Computed chart facts (exact, use as-is, do not recalculate or contradict): ' . $facts
+        : '';
     if ($lang === 'te') {
-        $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. ఖచ్చితంగా భారతీయ వేద పద్ధతి మాత్రమే వాడండి: నిరయన (sidereal) రాశిచక్రం, లాహిరి అయనాంశం. పాశ్చాత్య (tropical/Western) సూర్య రాశి పద్ధతి వాడకండి. రాశి అంటే చంద్రుడు ఉన్న రాశి (చంద్ర రాశి), నక్షత్రం చంద్రుని నక్షత్రం, దశ విమ్శోత్తరి దశ. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}. "
+        $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. ఖచ్చితంగా భారతీయ వేద పద్ధతి మాత్రమే వాడండి: నిరయన (sidereal) రాశిచక్రం, లాహిరి అయనాంశం. పాశ్చాత్య (tropical/Western) సూర్య రాశి పద్ధతి వాడకండి. రాశి అంటే చంద్రుడు ఉన్న రాశి (చంద్ర రాశి), నక్షత్రం చంద్రుని నక్షత్రం, దశ విమ్శోత్తరి దశ. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}.{$facts_line} "
             . "నేటి తేదీ {$today}. ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం నేటి తేదీ నుండి లెక్కించండి, మీ శిక్షణ తేదీ నుండి కాదు. ఈ వివరాల ఆధారంగా తెలుగులో సరళంగా జాతక ఫలితం చెప్పండి. ఈ విభాగాలతో చెప్పండి: "
             . "రాశి మరియు నక్షత్రం, వ్యక్తిత్వం, వృత్తి మరియు ధనం, కుటుంబం మరియు వివాహం, ఆరోగ్యం, ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం, పరిహారాలు. "
             . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 2-3 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. "
             . "జనన సమయం ఇవ్వకపోతే లగ్నం ఖచ్చితంగా చెప్పలేమని నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి.";
     } else {
-        $prompt = "You are an expert Vedic astrologer. Use strictly the Indian Vedic system: sidereal zodiac with Lahiri ayanamsa. Do NOT use the Western tropical zodiac or Western sun-sign astrology. Rashi means the Moon sign (Chandra rashi), nakshatra is the Moon nakshatra, and dasha is Vimshottari dasha. Birth details of {$nadi_name}: born {$when} at {$where}. "
+        $prompt = "You are an expert Vedic astrologer. Use strictly the Indian Vedic system: sidereal zodiac with Lahiri ayanamsa. Do NOT use the Western tropical zodiac or Western sun-sign astrology. Rashi means the Moon sign (Chandra rashi), nakshatra is the Moon nakshatra, and dasha is Vimshottari dasha. Birth details of {$nadi_name}: born {$when} at {$where}.{$facts_line} "
             . "Today's date is {$today}. Calculate the current dasha and the year ahead from today's date, not from your training cutoff. Give a horoscope reading in simple English with these sections: "
             . "Rashi and Nakshatra, Personality, Career and Wealth, Family and Marriage, Health, Current Dasha and the Year Ahead, Remedies. "
             . "Make each section heading **bold like this**. Keep each section to 2-3 sentences and complete every section. "
