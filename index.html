@@ -243,9 +243,24 @@
       camFile.click(); return;
     }
     navigator.mediaDevices.getUserMedia({
-      video:{facingMode:'environment', width:{ideal:1280}, height:{ideal:1600}}, audio:false
+      video:{
+        facingMode:'environment',
+        width:{ideal:1920}, height:{ideal:2560},
+        advanced:[{focusMode:'continuous'}]
+      }, audio:false
     }).then(function(s){
       stream=s; camVideo.srcObject=s; cam.style.display='block';
+      // Macro push: zoom in on Nadi tab so the thumb fills the frame and
+      // the lens works at its closest sharp distance.
+      var track=s.getVideoTracks()[0];
+      var caps=track.getCapabilities ? track.getCapabilities() : {};
+      var adv=[];
+      if(caps.focusMode && caps.focusMode.indexOf('continuous')>=0) adv.push({focusMode:'continuous'});
+      if(mode==='nadi' && caps.zoom){
+        var z=Math.min(caps.zoom.max, Math.max(caps.zoom.min, 2));
+        adv.push({zoom:z});
+      }
+      if(adv.length) track.applyConstraints({advanced:adv}).catch(function(){});
     }).catch(function(){ camFile.click(); });
   });
   document.getElementById('camClose').addEventListener('click', closeCam);
