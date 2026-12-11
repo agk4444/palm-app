@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="te" translate="no">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
-<title>హస్తరేఖ — Hasta Rekha Palm Reading</title>
+<title>Hasta Rekha — Palm Reading &amp; Nadi Jathakam</title>
 <meta name="description" content="Upload a photo of your palm and get a hasta samudrika palm reading in Telugu or English. Free, for entertainment.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237a2e1d'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23faf6ee' font-family='serif'%3E%E0%B0%B9%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,24 +72,24 @@
 <div class="page">
   <header class="masthead">
     <p class="eyebrow">Hasta Samudrika</p>
-    <h1>హస్తరేఖ</h1>
-    <p class="subtitle">మీ అరచేతి ఫోటో పంపండి — జీవన, శిరో, హృదయ, భాగ్య రేఖల ఫలితం తెలుగులో చెబుతాం. Upload a palm photo for a reading in Telugu or English.</p>
+    <h1>Hasta Rekha</h1>
+    <p class="subtitle">Upload a palm photo for a hasta samudrika reading, or a thumbprint for Nadi Jathakam — in English or Telugu.</p>
   </header>
 
   <div class="card">
     <div class="tabs" id="tabs">
-      <button type="button" data-v="palm" class="on">🖐️ హస్తరేఖ</button>
-      <button type="button" data-v="nadi">👍 నాడీ జాతకం</button>
+      <button type="button" data-v="palm" class="on">🖐️ Palm Reading</button>
+      <button type="button" data-v="nadi">👍 Nadi Jathakam</button>
     </div>
     <div class="drop" id="drop">
       <div class="big" id="dropIcon">🖐️</div>
-      <p class="hint" id="hint">అరచేతి ఫోటో తీయండి లేదా ఎంచుకోండి<br>
+      <p class="hint" id="hint">Take or choose a palm photo<br>
       <small>Good light, palm flat and filling the frame. Photo is not stored.</small></p>
       <img id="preview" alt="Your photo">
     </div>
     <div class="row">
-      <button type="button" class="pick" id="takeBtn">📷 ఫోటో తీయండి · Take photo</button>
-      <button type="button" class="pick" id="chooseBtn">🖼️ గ్యాలరీ · Choose photo</button>
+      <button type="button" class="pick" id="takeBtn">📷 Take photo</button>
+      <button type="button" class="pick" id="chooseBtn">🖼️ Choose photo</button>
     </div>
     <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
     <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
@@ -97,7 +97,7 @@
     <div class="cam" id="cam">
       <video id="camVideo" autoplay playsinline muted></video>
       <div class="cam-guide" id="camGuide">🖐️</div>
-      <p class="cam-hint" id="camHint">అరచేతిని ఫ్రేమ్‌లో పెట్టండి · Fit your palm in the frame</p>
+      <p class="cam-hint" id="camHint">Fit your palm in the frame</p>
       <div class="cam-btns">
         <button type="button" id="camShot">📷</button>
         <button type="button" id="camClose">✕</button>
@@ -106,37 +106,36 @@
 
     <div class="nadi-fields" id="nadiFields">
       <div class="row">
-        <input class="field" id="nadiName" type="text" placeholder="పేరు · Name" autocomplete="name">
+        <input class="field" id="nadiName" type="text" placeholder="Name" autocomplete="name">
       </div>
       <div class="row">
         <input class="field" id="nadiDob" type="date" aria-label="Date of birth">
         <div class="seg" id="genderSeg">
-          <button type="button" data-v="male" class="on">పురుషుడు · Male</button>
-          <button type="button" data-v="female">స్త్రీ · Female</button>
+          <button type="button" data-v="male" class="on">Male</button>
+          <button type="button" data-v="female">Female</button>
         </div>
       </div>
-      <p class="note" id="thumbNote">పురుషులకు కుడి బొటనవేలు, స్త్రీలకు ఎడమ బొటనవేలు. బొటనవేలిని కెమెరాకు దగ్గరగా చూపించండి, లేదా తెల్ల కాగితంపై సిరా ముద్ర వేసి ఫోటో తీయండి.<br>
-      Right thumb for men, left for women. Show the thumb pad close to the camera, or photograph an ink print on white paper.</p>
+      <p class="note" id="thumbNote">Right thumb for men, left for women. Show the thumb pad close to the camera, or photograph an ink print on white paper.</p>
     </div>
 
     <div class="row">
       <div class="seg" id="handSeg">
-        <button type="button" data-v="right" class="on">కుడి చేయి · Right</button>
-        <button type="button" data-v="left">ఎడమ చేయి · Left</button>
+        <button type="button" data-v="right" class="on">Right hand</button>
+        <button type="button" data-v="left">Left hand</button>
       </div>
       <div class="seg" id="langSeg">
-        <button type="button" data-v="te" class="on">తెలుగు</button>
-        <button type="button" data-v="en">English</button>
+        <button type="button" data-v="en" class="on">English</button>
+        <button type="button" data-v="te">తెలుగు</button>
       </div>
     </div>
 
-    <button class="go" id="go" disabled>ఫలితం చెప్పండి · Read my palm</button>
+    <button class="go" id="go" disabled>Read my palm</button>
     <p class="error" id="error"></p>
-    <p class="note">వినోదం కోసం మాత్రమే · For entertainment only. Free service, up to 20 readings per hour.</p>
+    <p class="note">For entertainment only. Free service, up to 20 readings per hour.</p>
   </div>
 
   <div class="card result" id="result">
-    <h2 id="resultTitle">మీ హస్తరేఖా ఫలితం</h2>
+    <h2 id="resultTitle">Your Palm Reading</h2>
     <div class="reading" id="reading"></div>
   </div>
 
@@ -150,7 +149,7 @@
       go=document.getElementById('go'), error=document.getElementById('error'),
       result=document.getElementById('result'), reading=document.getElementById('reading'),
       resultTitle=document.getElementById('resultTitle');
-  var hand='right', lang='te', file=null, mode='palm', gender='male';
+  var hand='right', lang='en', file=null, mode='palm', gender='male';
 
   function seg(id, set){
     var el=document.getElementById(id);
@@ -176,13 +175,13 @@
     document.getElementById('dropIcon').textContent = nadi ? '👍' : '🖐️';
     document.getElementById('camGuide').textContent = nadi ? '👍' : '🖐️';
     document.getElementById('camHint').textContent = nadi
-      ? 'బొటనవేలిని దగ్గరగా చూపించండి · Show your thumb pad close up'
-      : 'అరచేతిని ఫ్రేమ్‌లో పెట్టండి · Fit your palm in the frame';
+      ? 'Show your thumb pad close up'
+      : 'Fit your palm in the frame';
     hint.innerHTML = nadi
-      ? 'బొటనవేలి ముద్ర ఫోటో తీయండి లేదా ఎంచుకోండి<br><small>Thumb pad close up, or ink print on white paper. Photo is not stored.</small>'
-      : 'అరచేతి ఫోటో తీయండి లేదా ఎంచుకోండి<br><small>Good light, palm flat and filling the frame. Photo is not stored.</small>';
+      ? 'Take or choose a thumbprint photo<br><small>Thumb pad close up, or ink print on white paper. Photo is not stored.</small>'
+      : 'Take or choose a palm photo<br><small>Good light, palm flat and filling the frame. Photo is not stored.</small>';
     hint.style.display = file ? 'none' : 'block';
-    go.textContent = nadi ? 'నాడీ ఫలితం చెప్పండి · Read my Nadi' : 'ఫలితం చెప్పండి · Read my palm';
+    go.textContent = nadi ? 'Read my Nadi' : 'Read my palm';
     result.style.display='none';
     error.style.display='none';
   });
@@ -244,7 +243,7 @@
       var nm=document.getElementById('nadiName').value.trim(),
           db=document.getElementById('nadiDob').value;
       if(!nm || !db){
-        error.textContent='పేరు మరియు పుట్టిన తేదీ ఇవ్వండి · Please enter name and date of birth.';
+        error.textContent='Please enter name and date of birth.';
         error.style.display='block';
         return;
       }
@@ -277,7 +276,7 @@
       })
       .finally(function(){
         go.disabled=false;
-        go.textContent = mode==='nadi' ? 'నాడీ ఫలితం చెప్పండి · Read my Nadi' : 'ఫలితం చెప్పండి · Read my palm';
+        go.textContent = mode==='nadi' ? 'Read my Nadi' : 'Read my palm';
       });
   });
 })();
