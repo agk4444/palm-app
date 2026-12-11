@@ -315,6 +315,9 @@ function ask_model($model, $key, $prompt, $data_url, $max_tokens = 3000)
         // the cap itself costs nothing.
         'max_tokens' => $max_tokens,
         'temperature' => 0.7,
+        // Qwen flash/4 are reasoning models: thinking can eat the whole
+        // token budget and return empty content (astro blank, Dec 11).
+        'reasoning' => array('enabled' => false),
     );
     list($data, $err, $code) = http_post_json(
         CHAT_URL,
@@ -376,7 +379,7 @@ $reading = null;
 $chain = ($mode === 'astro')
     ? array('qwen/qwen3.7-flash', 'qwen/qwen4-35b-a3b', 'openrouter/free')
     : MODEL_CHAIN;
-$max_tokens = ($mode === 'astro') ? 1800 : 3000;
+$max_tokens = ($mode === 'astro') ? 2200 : 3000;
 foreach ($chain as $model) {
     list($reading, $err, $code) = ask_model($model, $openrouter_key, $prompt, $data_url, $max_tokens);
     if ($reading !== null) {
