@@ -36,6 +36,19 @@
   .go{width:100%;margin-top:18px;border:0;border-radius:999px;background:var(--accent);color:#fff;
       font:inherit;font-weight:600;font-size:17px;padding:14px;cursor:pointer}
   .go:disabled{opacity:.55;cursor:wait}
+  .pick{flex:1;border:1px solid var(--line);background:var(--paper-soft);border-radius:999px;
+        padding:12px 8px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .pick:hover{border-color:var(--accent)}
+  .cam{display:none;position:fixed;inset:0;background:#000;z-index:50}
+  .cam video{width:100%;height:100%;object-fit:cover}
+  .cam-guide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             font-size:46vmin;opacity:.28;pointer-events:none}
+  .cam-hint{position:absolute;top:18px;left:0;right:0;text-align:center;color:#fff;
+            text-shadow:0 1px 4px rgba(0,0,0,.7);margin:0;font-size:16px}
+  .cam-btns{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:26px;align-items:center}
+  .cam-btns button{border:0;cursor:pointer;border-radius:50%;background:#fff;color:#111}
+  #camShot{width:76px;height:76px;font-size:32px;border:5px solid rgba(255,255,255,.45)}
+  #camClose{width:52px;height:52px;font-size:20px;background:rgba(255,255,255,.25);color:#fff}
   .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:14px}
   .result{margin-top:22px;display:none}
   .result h2{font-family:var(--serif);margin:0 0 10px;font-size:26px}
@@ -58,11 +71,26 @@
   <div class="card">
     <div class="drop" id="drop">
       <div class="big">🖐️</div>
-      <p class="hint" id="hint">అరచేతి ఫోటో ఎంచుకోండి / Tap to take or choose a palm photo<br>
+      <p class="hint" id="hint">అరచేతి ఫోటో తీయండి లేదా ఎంచుకోండి<br>
       <small>Good light, palm flat and filling the frame. Photo is not stored.</small></p>
       <img id="preview" alt="Your palm photo">
     </div>
-    <input type="file" id="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+    <div class="row">
+      <button type="button" class="pick" id="takeBtn">📷 ఫోటో తీయండి · Take photo</button>
+      <button type="button" class="pick" id="chooseBtn">🖼️ గ్యాలరీ · Choose photo</button>
+    </div>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+
+    <div class="cam" id="cam">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div class="cam-guide">🖐️</div>
+      <p class="cam-hint">అరచేతిని ఫ్రేమ్‌లో పెట్టండి · Fit your palm in the frame</p>
+      <div class="cam-btns">
+        <button type="button" id="camShot">📷</button>
+        <button type="button" id="camClose">✕</button>
+      </div>
+    </div>
 
     <div class="row">
       <div class="seg" id="handSeg">
@@ -109,14 +137,46 @@
   seg('langSeg', function(v){lang=v});
 
   drop.addEventListener('click', function(){ fileInput.click(); });
-  fileInput.addEventListener('change', function(){
-    file=fileInput.files[0]||null;
+  document.getElementById('chooseBtn').addEventListener('click', function(){ fileInput.click(); });
+
+  function setPhoto(f){
+    file=f||null;
     if(!file) return;
     preview.src=URL.createObjectURL(file);
     preview.style.display='block';
     hint.style.display='none';
     go.disabled=false;
     error.style.display='none';
+  }
+  fileInput.addEventListener('change', function(){ setPhoto(fileInput.files[0]); });
+
+  // In-app camera (getUserMedia) with palm guide; falls back to the
+  // phone's camera app via capture input when unavailable/denied.
+  var cam=document.getElementById('cam'), camVideo=document.getElementById('camVideo'),
+      camFile=document.getElementById('camFile'), stream=null;
+  camFile.addEventListener('change', function(){ setPhoto(camFile.files[0]); });
+
+  function closeCam(){
+    if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null; }
+    cam.style.display='none';
+  }
+  document.getElementById('takeBtn').addEventListener('click', function(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      camFile.click(); return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'environment', width:{ideal:1280}, height:{ideal:1600}}, audio:false
+    }).then(function(s){
+      stream=s; camVideo.srcObject=s; cam.style.display='block';
+    }).catch(function(){ camFile.click(); });
+  });
+  document.getElementById('camClose').addEventListener('click', closeCam);
+  document.getElementById('camShot').addEventListener('click', function(){
+    var c=document.createElement('canvas');
+    c.width=camVideo.videoWidth; c.height=camVideo.videoHeight;
+    c.getContext('2d').drawImage(camVideo,0,0);
+    closeCam();
+    c.toBlob(function(b){ setPhoto(new File([b],'palm.jpg',{type:'image/jpeg'})); },'image/jpeg',0.9);
   });
 
   function render(text){
