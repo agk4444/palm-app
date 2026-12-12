@@ -378,23 +378,27 @@
   });
 
   // North Indian chart: fixed sign positions, planets placed by sign.
-  var SIGNS=['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrishchika','Dhanu','Makara','Kumbha','Meena'];
+  var SIGNS_EN=['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrishchika','Dhanu','Makara','Kumbha','Meena'];
+  var SIGNS_TE=['మేషం','వృషభం','మిథునం','కర్కాటకం','సింహం','కన్య','తుల','వృశ్చికం','ధనుస్సు','మకరం','కుంభం','మీనం'];
   var GRID=[[11,0,1,2],[10,null,null,3],[9,null,null,4],[8,7,6,5]]; // sign indexes, null = center
   function renderChart(chart){
     var wrap=document.getElementById('chartWrap');
     if(!chart || !chart.planets){ wrap.style.display='none'; return; }
+    var SIGNS=lang==='te'?SIGNS_TE:SIGNS_EN;
+    var title=lang==='te'?'మీ వేద చార్ట్':'Your Vedic Chart';
+    var lagnaWord=lang==='te'?'లగ్నం':'Lagna';
     var bySign={};
     Object.keys(chart.planets).forEach(function(p){
       var v=chart.planets[p];
       (bySign[v.sign]=bySign[v.sign]||[]).push(p+' '+v.deg+'°');
     });
-    var html='<h3>Your Vedic Chart</h3><table>';
+    var html='<h3>'+title+'</h3><table>';
     GRID.forEach(function(row,ri){
       html+='<tr>';
       row.forEach(function(s,ci){
         if(s===null){
           if(ri===1 && ci===1){
-            var lag=chart.lagna===null?'Lagna n/a':'Lagna: '+SIGNS[chart.lagna];
+            var lag=chart.lagna===null?lagnaWord+' n/a':lagnaWord+': '+SIGNS[chart.lagna];
             html+='<td class="center" colspan="2" rowspan="2">'+lag+'<br><small>North Indian · sidereal</small></td>';
           }
           return;
