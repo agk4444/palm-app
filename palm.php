@@ -212,13 +212,13 @@ if ($mode === 'astro') {
         $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. ఖచ్చితంగా భారతీయ వేద పద్ధతి మాత్రమే వాడండి: నిరయన (sidereal) రాశిచక్రం, లాహిరి అయనాంశం. పాశ్చాత్య (tropical/Western) సూర్య రాశి పద్ధతి వాడకండి. రాశి అంటే చంద్రుడు ఉన్న రాశి (చంద్ర రాశి), నక్షత్రం చంద్రుని నక్షత్రం, దశ విమ్శోత్తరి దశ. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}.{$facts_line} "
             . "నేటి తేదీ {$today}. ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం నేటి తేదీ నుండి లెక్కించండి, మీ శిక్షణ తేదీ నుండి కాదు. ఈ వివరాల ఆధారంగా తెలుగులో సరళంగా జాతక ఫలితం చెప్పండి. ఈ విభాగాలతో చెప్పండి: "
             . "నేటి సందేశం, ఈ వారపు సందేశం, రాశి మరియు నక్షత్రం, వ్యక్తిత్వం, వృత్తి మరియు ధనం, కుటుంబం మరియు వివాహం, ఆరోగ్యం, ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం, పరిహారాలు. "
-            . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 2-3 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. "
+            . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 2-3 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. నేటి సందేశంలో అదృష్ట సంఖ్య, అదృష్ట రంగు, ఉత్తమ సమయం చేర్చండి. "
             . "జనన సమయం ఇవ్వకపోతే లగ్నం ఖచ్చితంగా చెప్పలేమని నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి.";
     } else {
         $prompt = "You are an expert Vedic astrologer. Use strictly the Indian Vedic system: sidereal zodiac with Lahiri ayanamsa. Do NOT use the Western tropical zodiac or Western sun-sign astrology. Rashi means the Moon sign (Chandra rashi), nakshatra is the Moon nakshatra, and dasha is Vimshottari dasha. Birth details of {$nadi_name}: born {$when} at {$where}.{$facts_line} "
             . "Today's date is {$today}. Calculate the current dasha and the year ahead from today's date, not from your training cutoff. Give a horoscope reading in simple English with these sections: "
             . "Daily Message, Weekly Message, Rashi and Nakshatra, Personality, Career and Wealth, Family and Marriage, Health, Current Dasha and the Year Ahead, Remedies. "
-            . "Make each section heading **bold like this**. Keep each section to 2-3 sentences and complete every section. "
+            . "Make each section heading **bold like this**. Keep each section to 2-3 sentences and complete every section. In the Daily Message, include the lucky number, lucky colour, and best time of day. "
             . "If birth time is not given, honestly note the lagna cannot be fixed exactly. "
             . "End with one sentence noting this is for entertainment.";
     }
@@ -229,14 +229,14 @@ if ($mode === 'astro') {
             . "పుట్టిన తేదీ: {$nadi_dob}. ముందు బొటనవేలి ముద్ర రకాన్ని (చక్రం/వలయం, ఉచ్చు, వంపు) గుర్తించి చెప్పండి. "
             . "తరువాత నాడీ జాతక శైలిలో తెలుగులో సరళంగా ఫలితం చెప్పండి. ఈ కాండాలతో చెప్పండి: "
             . "నేటి సందేశం, ఈ వారపు సందేశం, సాధారణ కాండం, కుటుంబ కాండం, వృత్తి మరియు ధన కాండం, ఆరోగ్య కాండం, పరిహార కాండం. "
-            . "ప్రతి కాండం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి కాండం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని కాండాలు పూర్తి చేయండి. "
+            . "ప్రతి కాండం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి కాండం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని కాండాలు పూర్తి చేయండి. నేటి సందేశంలో అదృష్ట సంఖ్య, అదృష్ట రంగు, ఉత్తమ సమయం చేర్చండి. "
             . "ముద్ర స్పష్టంగా కనిపించకపోతే నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే, నిజమైన తాటి ఆకు నాడీ పఠనం కాదని చివర్లో ఒక వాక్యం చేర్చండి. "
             . "ఫోటోలో బొటనవేలి ముద్ర లేకపోతే, ముద్ర ఫోటో పంపమని మాత్రమే చెప్పండి.";
     } else {
         $prompt = "You are an expert Nadi astrologer. This is a photo of the {$thumb_word} thumbprint of a person named {$nadi_name}, born {$nadi_dob}. "
             . "First identify the thumbprint pattern type (whorl, loop, or arch). Then give a Nadi-style reading in simple English with these kandams: "
             . "Daily Message, Weekly Message, General Kandam, Family Kandam, Career and Wealth Kandam, Health Kandam, Remedies Kandam. "
-            . "Make each kandam heading **bold like this**. Keep each kandam to 3-4 sentences and complete every kandam. "
+            . "Make each kandam heading **bold like this**. Keep each kandam to 3-4 sentences and complete every kandam. In the Daily Message, include the lucky number, lucky colour, and best time of day. "
             . "If the print is not clearly visible, say so honestly. End with one sentence noting this is for entertainment and not a real palm-leaf Nadi reading. "
             . "If the photo does not show a thumbprint, only ask for a thumbprint photo.";
     }
@@ -244,13 +244,13 @@ if ($mode === 'astro') {
     $prompt = "మీరు హస్త సాముద్రిక శాస్త్రంలో నిపుణుడైన జ్యోతిష్కుడు. ఇది ఒక వ్యక్తి యొక్క {$hand_word} అరచేతి ఫోటో. "
         . "ఫోటోలో కనిపించే రేఖలను మాత్రమే ఆధారంగా చేసుకుని, తెలుగులో సరళంగా, స్నేహపూర్వకంగా హస్తరేఖా ఫలితం చెప్పండి. "
         . "ఈ విభాగాలతో చెప్పండి: నేటి సందేశం, ఈ వారపు సందేశం, జీవన రేఖ, శిరో రేఖ (బుద్ధి రేఖ), హృదయ రేఖ, భాగ్య రేఖ, అరచేతి ఆకృతి మరియు వేళ్లు, మొత్తం ఫలితం. "
-        . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. రేఖ స్పష్టంగా కనిపించకపోతే, కనిపించడం లేదని నిజాయితీగా చెప్పండి, ఊహించకండి. "
+        . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. నేటి సందేశంలో అదృష్ట సంఖ్య, అదృష్ట రంగు, ఉత్తమ సమయం చేర్చండి. రేఖ స్పష్టంగా కనిపించకపోతే, కనిపించడం లేదని నిజాయితీగా చెప్పండి, ఊహించకండి. "
         . "ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి. ఫోటోలో అరచేయి లేకపోతే, అరచేతి ఫోటో పంపమని మాత్రమే చెప్పండి.";
 } else {
     $prompt = "You are an expert palmist in the Indian hasta samudrika tradition. This is a photo of a person's {$hand_word} palm. "
         . "Give a friendly palm reading in simple English, based only on lines actually visible in the photo. "
         . "Use these sections: Daily Message, Weekly Message, Life Line, Head Line, Heart Line, Fate Line, Palm Shape and Fingers, Overall. "
-        . "Make each section heading **bold like this**. Keep each section to 3-4 sentences and complete every section. If a line is not clearly visible, say so honestly instead of inventing it. "
+        . "Make each section heading **bold like this**. Keep each section to 3-4 sentences and complete every section. In the Daily Message, include the lucky number, lucky colour, and best time of day. If a line is not clearly visible, say so honestly instead of inventing it. "
         . "End with one sentence noting this is for entertainment. If the photo does not show a palm, only ask for a palm photo.";
 }
 
