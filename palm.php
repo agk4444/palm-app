@@ -42,6 +42,41 @@ define('MAX_BYTES', 8 * 1024 * 1024);
 
 set_time_limit(150);
 
+// ---- numerology (pure arithmetic from name + DOB, computed in code) ----
+function num_reduce($n)
+{
+    while ($n > 9 && $n !== 11 && $n !== 22 && $n !== 33) {
+        $s = 0;
+        foreach (str_split((string) $n) as $ch) {
+            $s += intval($ch);
+        }
+        $n = $s;
+    }
+    return $n;
+}
+function numerology_facts($name, $dob)
+{
+    $parts = explode('-', $dob);
+    if (count($parts) !== 3) {
+        return '';
+    }
+    $life = num_reduce(array_sum(array_map('intval', str_split($parts[0] . $parts[1] . $parts[2]))));
+    $birth = num_reduce(intval($parts[2]));
+    $total = 0;
+    foreach (str_split(strtolower($name)) as $ch) {
+        if ($ch >= 'a' && $ch <= 'z') {
+            $total += (ord($ch) - ord('a')) % 9 + 1;
+        }
+    }
+    $destiny = $total > 0 ? num_reduce($total) : 0;
+    $f = "Numerology (exact, use as-is): Life Path number {$life} (from date of birth), "
+        . "Birth number {$birth} (day of birth).";
+    if ($destiny > 0) {
+        $f .= " Destiny number {$destiny} (from name).";
+    }
+    return $f;
+}
+
 function fail($code, $msg)
 {
     http_response_code($code);
@@ -208,34 +243,41 @@ if ($mode === 'astro') {
     $facts_line = $facts
         ? ' Computed chart facts (exact, use as-is, do not recalculate or contradict): ' . $facts
         : '';
+    $numo = numerology_facts($nadi_name, $nadi_dob);
+    if ($numo !== '') {
+        $facts_line .= ' ' . $numo;
+    }
     if ($lang === 'te') {
         $prompt = "మీరు వేద జ్యోతిష్యంలో నిపుణుడైన జ్యోతిష్కుడు. ఖచ్చితంగా భారతీయ వేద పద్ధతి మాత్రమే వాడండి: నిరయన (sidereal) రాశిచక్రం, లాహిరి అయనాంశం. పాశ్చాత్య (tropical/Western) సూర్య రాశి పద్ధతి వాడకండి. రాశి అంటే చంద్రుడు ఉన్న రాశి (చంద్ర రాశి), నక్షత్రం చంద్రుని నక్షత్రం, దశ విమ్శోత్తరి దశ. {$nadi_name} అనే వ్యక్తి జనన వివరాలు: తేదీ మరియు సమయం {$when}, జనన స్థలం {$where}.{$facts_line} "
             . "నేటి తేదీ {$today}. ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం నేటి తేదీ నుండి లెక్కించండి, మీ శిక్షణ తేదీ నుండి కాదు. ఈ వివరాల ఆధారంగా తెలుగులో సరళంగా జాతక ఫలితం చెప్పండి. ఈ విభాగాలతో చెప్పండి: "
-            . "నేటి సందేశం, ఈ వారపు సందేశం, రాశి మరియు నక్షత్రం, వ్యక్తిత్వం, వృత్తి మరియు ధనం, కుటుంబం మరియు వివాహం, ఆరోగ్యం, ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం, పరిహారాలు. "
+            . "నేటి సందేశం, ఈ వారపు సందేశం, రాశి మరియు నక్షత్రం, వ్యక్తిత్వం, వృత్తి మరియు ధనం, కుటుంబం మరియు వివాహం, ఆరోగ్యం, ప్రస్తుత దశ మరియు రాబోయే సంవత్సరం, పరిహారాలు, సంఖ్యాశాస్త్రం. "
             . "ప్రతి విభాగం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి విభాగం 2-3 వాక్యాల్లోనే ముగించండి, అన్ని విభాగాలు పూర్తి చేయండి. నేటి సందేశంలో అదృష్ట సంఖ్య, అదృష్ట రంగు, ఉత్తమ సమయం చేర్చండి. "
             . "జనన సమయం ఇవ్వకపోతే లగ్నం ఖచ్చితంగా చెప్పలేమని నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే అని చివర్లో ఒక వాక్యం చేర్చండి.";
     } else {
         $prompt = "You are an expert Vedic astrologer. Use strictly the Indian Vedic system: sidereal zodiac with Lahiri ayanamsa. Do NOT use the Western tropical zodiac or Western sun-sign astrology. Rashi means the Moon sign (Chandra rashi), nakshatra is the Moon nakshatra, and dasha is Vimshottari dasha. Birth details of {$nadi_name}: born {$when} at {$where}.{$facts_line} "
             . "Today's date is {$today}. Calculate the current dasha and the year ahead from today's date, not from your training cutoff. Give a horoscope reading in simple English with these sections: "
-            . "Daily Message, Weekly Message, Rashi and Nakshatra, Personality, Career and Wealth, Family and Marriage, Health, Current Dasha and the Year Ahead, Remedies. "
+            . "Daily Message, Weekly Message, Rashi and Nakshatra, Personality, Career and Wealth, Family and Marriage, Health, Current Dasha and the Year Ahead, Remedies, Numerology. "
             . "Make each section heading **bold like this**. Keep each section to 2-3 sentences and complete every section. In the Daily Message, include the lucky number, lucky colour, and best time of day. "
             . "If birth time is not given, honestly note the lagna cannot be fixed exactly. "
             . "End with one sentence noting this is for entertainment.";
     }
 } elseif ($mode === 'nadi') {
     $thumb_word = $nadi_gender === 'female' ? 'left' : 'right';
+    $numo = numerology_facts($nadi_name, $nadi_dob);
+    $numo_line = $numo !== '' ? ' ' . $numo . ' ' : '';
     if ($lang === 'te') {
         $prompt = "మీరు నాడీ జ్యోతిష్యంలో నిపుణుడైన నాడీ పాఠకుడు. ఇది {$nadi_name} అనే వ్యక్తి యొక్క {$thumb_word} బొటనవేలి ముద్ర ఫోటో. "
-            . "పుట్టిన తేదీ: {$nadi_dob}. ముందు బొటనవేలి ముద్ర రకాన్ని (చక్రం/వలయం, ఉచ్చు, వంపు) గుర్తించి చెప్పండి. "
+            . "పుట్టిన తేదీ: {$nadi_dob}.{$numo_line}"
+            . "ముందు బొటనవేలి ముద్ర రకాన్ని (చక్రం/వలయం, ఉచ్చు, వంపు) గుర్తించి చెప్పండి. "
             . "తరువాత నాడీ జాతక శైలిలో తెలుగులో సరళంగా ఫలితం చెప్పండి. ఈ కాండాలతో చెప్పండి: "
-            . "నేటి సందేశం, ఈ వారపు సందేశం, సాధారణ కాండం, కుటుంబ కాండం, వృత్తి మరియు ధన కాండం, ఆరోగ్య కాండం, పరిహార కాండం. "
+            . "నేటి సందేశం, ఈ వారపు సందేశం, సాధారణ కాండం, కుటుంబ కాండం, వృత్తి మరియు ధన కాండం, ఆరోగ్య కాండం, పరిహార కాండం, సంఖ్యాశాస్త్రం. "
             . "ప్రతి కాండం శీర్షికను **ఇలా** బోల్డ్ చేయండి. ప్రతి కాండం 3-4 వాక్యాల్లోనే ముగించండి, అన్ని కాండాలు పూర్తి చేయండి. నేటి సందేశంలో అదృష్ట సంఖ్య, అదృష్ట రంగు, ఉత్తమ సమయం చేర్చండి. "
             . "ముద్ర స్పష్టంగా కనిపించకపోతే నిజాయితీగా చెప్పండి. ఇది కేవలం వినోదం కోసమే, నిజమైన తాటి ఆకు నాడీ పఠనం కాదని చివర్లో ఒక వాక్యం చేర్చండి. "
             . "ఫోటోలో బొటనవేలి ముద్ర లేకపోతే, ముద్ర ఫోటో పంపమని మాత్రమే చెప్పండి.";
     } else {
-        $prompt = "You are an expert Nadi astrologer. This is a photo of the {$thumb_word} thumbprint of a person named {$nadi_name}, born {$nadi_dob}. "
+        $prompt = "You are an expert Nadi astrologer. This is a photo of the {$thumb_word} thumbprint of a person named {$nadi_name}, born {$nadi_dob}.{$numo_line}"
             . "First identify the thumbprint pattern type (whorl, loop, or arch). Then give a Nadi-style reading in simple English with these kandams: "
-            . "Daily Message, Weekly Message, General Kandam, Family Kandam, Career and Wealth Kandam, Health Kandam, Remedies Kandam. "
+            . "Daily Message, Weekly Message, General Kandam, Family Kandam, Career and Wealth Kandam, Health Kandam, Remedies Kandam, Numerology. "
             . "Make each kandam heading **bold like this**. Keep each kandam to 3-4 sentences and complete every kandam. In the Daily Message, include the lucky number, lucky colour, and best time of day. "
             . "If the print is not clearly visible, say so honestly. End with one sentence noting this is for entertainment and not a real palm-leaf Nadi reading. "
             . "If the photo does not show a thumbprint, only ask for a thumbprint photo.";
@@ -410,4 +452,8 @@ if ($reading === null) {
     fail(502, 'The reading service is busy right now — please try again in a minute.');
 }
 
-echo json_encode(array('reading' => $reading));
+require_once __DIR__ . '/vedic.php';
+echo json_encode(array(
+    'reading' => $reading,
+    'chart' => ($mode !== 'palm') ? vedic_chart($nadi_dob, $astro_time, $astro_coords) : null,
+));

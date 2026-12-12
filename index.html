@@ -68,6 +68,13 @@
   .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:14px}
   .result{margin-top:22px;display:none}
   .result h2{font-family:var(--serif);margin:0 0 10px;font-size:26px}
+  .chart{margin:0 0 16px}
+  .chart table{border-collapse:collapse;width:100%;max-width:420px;margin:0 auto}
+  .chart td{border:1px solid #c9a86a;padding:8px 4px;text-align:center;vertical-align:top;min-height:64px;font-size:13px;line-height:1.5}
+  .chart td.lagna{background:#f7ead0;font-weight:700}
+  .chart td .sign{font-weight:700;display:block}
+  .chart td.center{font-family:var(--serif);font-size:15px}
+  .chart h3{font-family:var(--serif);margin:0 0 8px;font-size:19px;text-align:center}
   .reading p{margin:0 0 12px}
   .error{color:#9b1c1c;display:none;margin-top:14px;text-align:center}
   .back{display:block;text-align:center;margin-top:28px;color:var(--accent);text-decoration:none;font-weight:600}
@@ -160,6 +167,7 @@
 
   <div class="card result" id="result">
     <h2 id="resultTitle">Your Palm Reading</h2>
+    <div class="chart" id="chartWrap" style="display:none"></div>
     <div class="reading" id="reading"></div>
     <button class="go" id="shareBtn" type="button">Share as image</button>
   </div>
@@ -369,6 +377,37 @@
     if(!cityList.contains(e.target) && e.target!==astroPlace) cityList.style.display='none';
   });
 
+  // North Indian chart: fixed sign positions, planets placed by sign.
+  var SIGNS=['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrishchika','Dhanu','Makara','Kumbha','Meena'];
+  var GRID=[[11,0,1,2],[10,null,null,3],[9,null,null,4],[8,7,6,5]]; // sign indexes, null = center
+  function renderChart(chart){
+    var wrap=document.getElementById('chartWrap');
+    if(!chart || !chart.planets){ wrap.style.display='none'; return; }
+    var bySign={};
+    Object.keys(chart.planets).forEach(function(p){
+      var v=chart.planets[p];
+      (bySign[v.sign]=bySign[v.sign]||[]).push(p+' '+v.deg+'°');
+    });
+    var html='<h3>Your Vedic Chart</h3><table>';
+    GRID.forEach(function(row,ri){
+      html+='<tr>';
+      row.forEach(function(s,ci){
+        if(s===null){
+          if(ri===1 && ci===1){
+            var lag=chart.lagna===null?'Lagna n/a':'Lagna: '+SIGNS[chart.lagna];
+            html+='<td class="center" colspan="2" rowspan="2">'+lag+'<br><small>North Indian · sidereal</small></td>';
+          }
+          return;
+        }
+        var cls=chart.lagna===s?' class="lagna"':'';
+        html+='<td'+cls+'><span class="sign">'+SIGNS[s]+'</span>'+(bySign[s]?bySign[s].join('<br>'):'')+(chart.lagna===s?'<br>Lg':'')+'</td>';
+      });
+      html+='</tr>';
+    });
+    wrap.innerHTML=html+'</table>';
+    wrap.style.display='block';
+  }
+
   function render(text){
     lastReading=text;
     var esc=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -473,6 +512,7 @@
           ? (lang==='te' ? 'మీ నాడీ జాతక ఫలితం' : 'Your Nadi Reading')
           : (lang==='te' ? 'మీ హస్తరేఖా ఫలితం' : 'Your Palm Reading');
         render(d.reading);
+        renderChart(d.chart);
         result.style.display='block';
         result.scrollIntoView({behavior:'smooth'});
       })
