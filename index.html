@@ -380,10 +380,14 @@
   // North Indian chart: fixed sign positions, planets placed by sign.
   var SIGNS_EN=['Mesha','Vrishabha','Mithuna','Karka','Simha','Kanya','Tula','Vrishchika','Dhanu','Makara','Kumbha','Meena'];
   var SIGNS_TE=['మేషం','వృషభం','మిథునం','కర్కాటకం','సింహం','కన్య','తుల','వృశ్చికం','ధనుస్సు','మకరం','కుంభం','మీనం'];
-  var GRID=[[11,0,1,2],[10,null,null,3],[9,null,null,4],[8,7,6,5]]; // sign indexes, null = center
+  var GRID_NORTH=[[11,0,1,2],[10,null,null,3],[9,null,null,4],[8,7,6,5]]; // sign indexes, null = center
+  var GRID_SOUTH=[[0,1,2,3],[11,null,null,4],[10,null,null,5],[9,8,7,6]]; // signs fixed clockwise
+  var chartStyle='north', lastChart=null;
   function renderChart(chart){
     var wrap=document.getElementById('chartWrap');
     if(!chart || !chart.planets){ wrap.style.display='none'; return; }
+    lastChart=chart;
+    var GRID=chartStyle==='south'?GRID_SOUTH:GRID_NORTH;
     var SIGNS=lang==='te'?SIGNS_TE:SIGNS_EN;
     var title=lang==='te'?'మీ వేద చార్ట్':'Your Vedic Chart';
     var lagnaWord=lang==='te'?'లగ్నం':'Lagna';
@@ -392,14 +396,19 @@
       var v=chart.planets[p];
       (bySign[v.sign]=bySign[v.sign]||[]).push(p+' '+v.deg+'°');
     });
-    var html='<h3>'+title+'</h3><table>';
+    var styleLabel=chartStyle==='south'?(lang==='te'?'దక్షిణ భారత':'South Indian'):(lang==='te'?'ఉత్తర భారత':'North Indian');
+    var html='<h3>'+title+'</h3>'
+      +'<div class="seg" style="justify-content:center;margin-bottom:10px">'
+      +'<button type="button" data-v="north" class="'+(chartStyle==='north'?'on':'')+'">'+(lang==='te'?'ఉత్తర':'North')+'</button>'
+      +'<button type="button" data-v="south" class="'+(chartStyle==='south'?'on':'')+'">'+(lang==='te'?'దక్షిణ':'South')+'</button>'
+      +'</div><table>';
     GRID.forEach(function(row,ri){
       html+='<tr>';
       row.forEach(function(s,ci){
         if(s===null){
           if(ri===1 && ci===1){
             var lag=chart.lagna===null?lagnaWord+' n/a':lagnaWord+': '+SIGNS[chart.lagna];
-            html+='<td class="center" colspan="2" rowspan="2">'+lag+'<br><small>North Indian · sidereal</small></td>';
+            html+='<td class="center" colspan="2" rowspan="2">'+lag+'<br><small>'+styleLabel+' · sidereal</small></td>';
           }
           return;
         }
@@ -411,6 +420,11 @@
     wrap.innerHTML=html+'</table>';
     wrap.style.display='block';
   }
+  document.getElementById('chartWrap').addEventListener('click', function(e){
+    if(e.target.tagName!=='BUTTON') return;
+    chartStyle=e.target.getAttribute('data-v');
+    if(lastChart) renderChart(lastChart);
+  });
 
   function render(text){
     lastReading=text;
