@@ -161,6 +161,7 @@
   <div class="card result" id="result">
     <h2 id="resultTitle">Your Palm Reading</h2>
     <div class="reading" id="reading"></div>
+    <button class="go" id="shareBtn" type="button">Share as image</button>
   </div>
 
   <a class="back" href="https://telugu.socialnews.xyz">&larr; All Telugu apps</a>
@@ -173,7 +174,7 @@
       go=document.getElementById('go'), error=document.getElementById('error'),
       result=document.getElementById('result'), reading=document.getElementById('reading'),
       resultTitle=document.getElementById('resultTitle');
-  var hand='right', lang='en', file=null, mode='palm', gender='male';
+  var hand='right', lang='en', file=null, mode='palm', gender='male', lastReading='';
 
   function seg(id, set){
     var el=document.getElementById(id);
@@ -369,12 +370,59 @@
   });
 
   function render(text){
+    lastReading=text;
     var esc=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     esc=esc.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
     reading.innerHTML=esc.split(/\n\s*\n/).map(function(p){
       return '<p>'+p.replace(/\n/g,'<br>')+'</p>';
     }).join('');
   }
+
+  // Share card: 1080x1350 image of the Daily + Weekly messages.
+  function wrapText(ctx, text, x, y, maxW, lh){
+    var words=text.split(/\s+/), line='';
+    for(var i=0;i<words.length;i++){
+      var t=line?line+' '+words[i]:words[i];
+      if(ctx.measureText(t).width>maxW && line){ ctx.fillText(line,x,y); line=words[i]; y+=lh; }
+      else line=t;
+    }
+    if(line) ctx.fillText(line,x,y);
+    return y+lh;
+  }
+  document.getElementById('shareBtn').addEventListener('click', function(){
+    if(!lastReading) return;
+    var paras=lastReading.replace(/\*\*/g,'').split(/\n\s*\n/).filter(function(p){return p.trim();});
+    var head=paras.slice(0,2); // Daily + Weekly messages are first
+    var c=document.createElement('canvas'); c.width=1080; c.height=1350;
+    var ctx=c.getContext('2d');
+    var g=ctx.createLinearGradient(0,0,0,1350);
+    g.addColorStop(0,'#2b1a4d'); g.addColorStop(1,'#7a2e3d');
+    ctx.fillStyle=g; ctx.fillRect(0,0,1080,1350);
+    ctx.fillStyle='#f5c96b'; ctx.font='bold 44px Georgia, serif'; ctx.textAlign='center';
+    ctx.fillText('✦ '+(lang==='te'?'హస్తరేఖ':'Hasta Rekha')+' ✦',540,110);
+    ctx.fillStyle='#ffffff'; ctx.font='28px Georgia, serif';
+    ctx.fillText(new Date().toLocaleDateString(lang==='te'?'te-IN':'en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),540,160);
+    ctx.textAlign='left';
+    var y=260;
+    head.forEach(function(p){
+      var lines=p.split('\n'), title=lines[0], body=lines.slice(1).join(' ');
+      ctx.fillStyle='#f5c96b'; ctx.font='bold 40px Georgia, serif';
+      y=wrapText(ctx,title,90,y,900,52)+14;
+      ctx.fillStyle='#ffffff'; ctx.font='34px Georgia, serif';
+      y=wrapText(ctx,body,90,y,900,50)+60;
+    });
+    ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.font='28px Georgia, serif'; ctx.textAlign='center';
+    ctx.fillText('palm.socialnews.xyz',540,1280);
+    c.toBlob(function(b){
+      var f=new File([b],'hasta-rekha-reading.jpg',{type:'image/jpeg'});
+      if(navigator.canShare && navigator.canShare({files:[f]})){
+        navigator.share({files:[f], title:'Hasta Rekha'}).catch(function(){});
+      } else {
+        var a=document.createElement('a'); a.href=URL.createObjectURL(b);
+        a.download='hasta-rekha-reading.jpg'; a.click();
+      }
+    },'image/jpeg',0.92);
+  });
 
   go.addEventListener('click', function(){
     if(mode!=='astro' && !file) return;
